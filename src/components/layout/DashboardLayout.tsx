@@ -142,6 +142,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {/* TEMP DEBUG: Show auth state */}
           {!isProdHost() && (
             <div className="mt-2 p-2 text-[10px] bg-gray-100 rounded text-left font-mono text-amber-800 border border-amber-300">
+              <div>origin: {typeof window !== 'undefined' ? window.location.origin : 'n/a'}</div>
+              <div>swController: {typeof navigator !== 'undefined' && navigator.serviceWorker?.controller?.scriptURL ? navigator.serviceWorker.controller.scriptURL : 'none'}</div>
               <div>isProdHost: {String(isProdHost())}</div>
               <div>user.id: {user?.id ?? 'null'}</div>
               <div>userRole: {userRole ?? 'null'}</div>

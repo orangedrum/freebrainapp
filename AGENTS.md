@@ -412,3 +412,27 @@ This applies to:
 - Any other service that auto-deploys on push
 
 **Exception:** None. Zero exceptions. If the user hasn't explicitly said "push" or "deploy", do not push.
+
+---
+
+## 13. B2B / FreeBrain Pro Feature Isolation (Added 2026-12-01)
+
+> **Reasoning (read before editing):** FreeBrain Pro is a B2B tier sold under a **separate legal entity**. Stripe billing, PromoteKit affiliate, and org management must be isolated from the free consumer tier for (a) **legal/compliance separation**, (b) **PCI scope reduction**, and (c) **bundle hygiene** (free users never download billing code).
+>
+> We deliberately use a **SINGLE repo with strict feature gating** (not two repos). Two codebases drift — this is the exact "dev-bypass vs real user" bug class already documented in Section 1. A monorepo split is **deferred until Pro revenue justifies it** (Phase 4 in `docs/PRO_PHASE_PLAYBOOK.md`).
+>
+> Reference docs: `docs/ROLES.md`, `docs/PRO_FEATURES.md`, `docs/PRO_PHASE_PLAYBOOK.md`. Source repo for extraction: `github.com/orangedrum/product-shift-site` (read-only reference; never move code, only copy + adapt).
+
+### Rules
+
+1. **Pro code lives only in `src/features/pro/`.** No import from `src/features/pro/` into `src/features/freebrainer/`, `src/features/brainlover/`, `src/features/checkin/`, or `src/features/onboarding/`. Enforced by `scripts/check-architecture.js`.
+2. **Free-tier code path must remain untouched.** Pro changes may not modify free-tier behavior. If a shared helper needs a change, it goes in `src/lib/` and both tiers import it — never a `if (isPro)` branch inside free-tier code (this is the "One Code Path" principle from Section 1 applied to tiers).
+3. **All Pro features gated by `role` + `PRO_FEATURES` flag.** `role` comes from `user_roles` (`brainlover_pro_director` | `brainlover_pro_faculty` | `freebrain_trainer`). Flags live in `src/lib/featureFlags.ts`, env-driven, **OFF by default**.
+4. **New Pro tables use `org_id` + RLS.** Every Pro table has `org_id` and RLS policies scoped to org membership. Never a `USING (true)` policy on Pro tables (note: legacy `managed_checkins` and `caregiver_links` use `USING (true)` — do not copy that pattern into new tables).
+5. **Credits ledger is append-only.** Balance = SUM of ledger rows. Never `UPDATE` a ledger row's `amount`. New earnings = `INSERT`. (Mirrors source repo's `add_credits` RPC but as an append-only ledger for auditability.)
+6. **Stripe only in Pro.** No Stripe import outside `src/features/pro/stripe/` and its Supabase Edge Function. Free tier has zero Stripe code. One Stripe account per legal entity.
+7. **Extend, never duplicate.** `managed_freebrainers`, `managed_checkins`, `caregiver_links` already exist (migrations 01, 02, 25). Pro adds `org_id` to them; it does NOT create parallel tables. (User mandate: "no creating duplicate code!!")
+8. **Managed freebrainer = hosted resident, NOT a user.** `managed_freebrainers` rows have **no `auth.users` entry** (no login). `managed_checkins.checked_by` is the faculty who recorded the check-in; `points_earned` is their points credit.
+9. **Terminology is fixed.** Use `managed_freebrainer` (not "hosted", "sub-account", "resident", "patient") in code and docs. Reference `docs/ROLES.md` §Terminology.
+10. **Source-repo code is copied, adapted, never moved.** `product-shift-site` stays intact as read-only reference. Adapt: auth → `useAuth()`, styling → HSL tokens, Supabase client → `@/lib/supabase`, canonical URL → `getOtpRedirectUrl()` / `isProdHost()` patterns.
+11. **Reasoning is documented.** Every Pro rule above has a "Reasoning" note. When a future question arises ("why two repos? why append-only?"), the answer lives here — do not re-litigate without new information.
