@@ -154,7 +154,9 @@ describe("Tier 1: Device Metrics", () => {
 
 describe("Tier 3: Derived Metrics (computed, never stored)", () => {
   it("should compute consecutive no-high-symptom days", () => {
-    // 3 days with low symptoms, then 1 day with high
+    // 3 days with low symptoms, then 1 day with high.
+    // Save OLDEST → NEWEST: saveSymptomEntry prepends, so this order yields
+    // the documented date-desc array ([08-05 … 08-02]) the streak walker reads.
     const entries: SymptomLogEntry[] = [
       { date: "2026-08-05", symptomLevels: { "Energy Level": 3 }, createdAt: "" },
       { date: "2026-08-04", symptomLevels: { "Energy Level": 2 }, createdAt: "" },
@@ -162,7 +164,7 @@ describe("Tier 3: Derived Metrics (computed, never stored)", () => {
       { date: "2026-08-02", symptomLevels: { "Energy Level": 8 }, createdAt: "" },
     ];
 
-    entries.forEach((e) => saveSymptomEntry(TEST_USER, e));
+    [...entries].reverse().forEach((e) => saveSymptomEntry(TEST_USER, e));
 
     const streak = computeNoHighSymptomDays(TEST_USER, 7);
     expect(streak).toBe(3);

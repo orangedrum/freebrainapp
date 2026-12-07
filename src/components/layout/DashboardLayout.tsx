@@ -1,5 +1,5 @@
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger } from "@/components/ui/sidebar";
-import { Activity, LayoutDashboard, Users, LogOut, Globe, User, Heart, Shield, ScrollText } from "lucide-react";
+import { Activity, LayoutDashboard, Users, LogOut, Globe, User, Heart, Shield, ScrollText, FlaskConical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 import { useAuth } from "@/contexts/AuthContext";
@@ -224,17 +224,29 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               })}
             </SidebarMenu>
 
-            {/* Admin Controls — admin drawer only */}
+            {/* Admin (production management) + Role Testing (QA) — admin drawer only */}
             <SidebarMenu className="px-2 pt-4 border-t border-border/50">
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={location.pathname === "/admin-controls"}
-                  tooltip={t("nav.adminControls", "Admin Controls")}
+                  isActive={location.pathname === "/admin"}
+                  tooltip={t("nav.adminDashboard", "Admin")}
                 >
-                  <Link to="/admin-controls" className="flex items-center gap-3">
+                  <Link to="/admin" className="flex items-center gap-3">
                     <Shield className="h-5 w-5" />
-                    <span className="font-medium">{t("nav.adminControls", "Admin Controls")}</span>
+                    <span className="font-medium">{t("nav.adminDashboard", "Admin")}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={location.pathname === "/role-testing"}
+                  tooltip={t("nav.roleTesting", "Role Testing")}
+                >
+                  <Link to="/role-testing" className="flex items-center gap-3">
+                    <FlaskConical className="h-5 w-5" />
+                    <span className="font-medium">{t("nav.roleTesting", "Role Testing")}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

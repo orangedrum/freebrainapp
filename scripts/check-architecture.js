@@ -5,6 +5,9 @@
  * Zero-dependency script that scans src/ for import violations:
  *   1. Cross-feature imports (e.g., features/brainlover importing from features/freebrainer)
  *   2. Circular dependencies within feature folders
+ *   3. Pro isolation: any feature outside features/pro/ importing from features/pro/
+ *   4. Stripe imports outside features/pro/ (AGENTS.md §13.6)
+ *   5. Always-allow policies (USING (true)) in new Pro migrations 55+ (§13.4)
  *
  * Run locally:  node scripts/check-architecture.js
  * Run in CI:    npm run arch:check
@@ -30,7 +33,26 @@ const SHARED_LAYERS = [
   "src/contexts",
   "src/types",
   "src/locales",
+  // AGENTS.md §2 documents features/shared/ as "Cross-role shared features" —
+  // it is a shared layer, not a peer feature.
+  "features/shared",
 ];
+
+// Legacy cross-feature debt discovered when the Pro isolation rules were added
+// (2026-12-02). Recorded in scripts/arch-baseline.json so the check FAILS ONLY
+// ON NEW violations (ratchet). Do not add entries by hand — run:
+//   node scripts/check-architecture.js --update-baseline
+// after consciously accepting a violation (and preferably fix it instead).
+const BASELINE_PATH = path.resolve(__dirname, "arch-baseline.json");
+const updateBaseline = process.argv.includes("--update-baseline");
+const knownViolations = new Set(
+  fs.existsSync(BASELINE_PATH)
+    ? JSON.parse(fs.readFileSync(BASELINE_PATH, "utf-8"))
+    : []
+);
+
+const fingerprint = (v) =>
+  [v.type, v.file || "", v.importPath || ""].join("|");
 
 const FEATURE_FOLDERS = fs
   .readdirSync(FEATURES_DIR, { withFileTypes: true })
@@ -147,10 +169,42 @@ function buildDependencyMap() {
     }
 
     for (const rawImport of imports) {
+      // Stripe only in Pro (AGENTS.md §13.6): external stripe packages may
+      // only be imported from files inside src/features/pro/stripe/.
+      // Checked BEFORE the resolve bail-out because stripe is an external package.
+      if (
+        /^(stripe|@stripe\/)/.test(rawImport) &&
+        !path.relative(FEATURES_DIR, file).startsWith(`pro${path.sep}stripe${path.sep}`)
+      ) {
+        violations.push({
+          type: "stripe-outside-pro",
+          file: path.relative(SRC_DIR, file),
+          importPath: rawImport,
+          message: `❌ Stripe outside Pro (AGENTS.md §13.6): ${rawImport} imported from ${path.relative(SRC_DIR, file)}. Stripe may only live in src/features/pro/stripe/.`,
+        });
+        continue;
+      }
+
       const resolved = resolveImportPath(rawImport, file);
       if (!resolved) continue;
 
       const importFeature = getImportFeatureName(resolved);
+
+      // Pro isolation (AGENTS.md §13.1): no feature may import features/pro
+      // except pro itself. Reported separately from generic cross-feature so
+      // the message names the rule; the generic check skips it to avoid
+      // double-reporting.
+      if (sourceFeature && importFeature === "pro" && sourceFeature !== "pro") {
+        violations.push({
+          type: "pro-isolation",
+          file: path.relative(SRC_DIR, file),
+          importPath: resolved,
+          sourceFeature,
+          importFeature,
+          message: `❌ Pro isolation violation (AGENTS.md §13.1): features/${sourceFeature} imports from features/pro. Pro code must not leak into free-tier features — share via src/components/shared/ or src/lib/ instead.`,
+        });
+        continue;
+      }
 
       // Cross-feature violation: feature A imports from feature B (not shared)
       if (
@@ -240,6 +294,31 @@ function detectCircularDependencies(fileToFeature) {
   }
 }
 
+/**
+ * Scan new Pro migrations (55+) for always-allow policies.
+ * Legacy migrations (01–54) used permissive policies that must not regress,
+ * so the rule applies only to files numbered 55 and above (AGENTS.md §13.4).
+ */
+function scanProMigrations() {
+  const migrationsDir = path.resolve(__dirname, "..", "supabase", "migrations");
+  if (!fs.existsSync(migrationsDir)) return;
+
+  for (const name of fs.readdirSync(migrationsDir)) {
+    if (!name.endsWith(".sql")) continue;
+    const number = parseInt(name, 10);
+    if (Number.isNaN(number) || number < 55) continue;
+
+    const content = fs.readFileSync(path.join(migrationsDir, name), "utf-8");
+    if (/USING\s*\(\s*true\s*\)/i.test(content)) {
+      violations.push({
+        type: "permissive-rls",
+        file: `supabase/migrations/${name}`,
+        message: `❌ Permissive RLS in Pro migration (AGENTS.md §13.4): ${name} contains an always-allow policy (USING (true)). New Pro tables must be org-scoped.`,
+      });
+    }
+  }
+}
+
 // ── Main ──
 
 console.log("🔍 Checking architecture (Lego-Block model)...\n");
@@ -247,24 +326,40 @@ console.log(`   Features: ${FEATURE_FOLDERS.join(", ")}\n`);
 
 const { fileToFeature } = buildDependencyMap();
 detectCircularDependencies(fileToFeature);
+scanProMigrations();
 
-if (violations.length === 0) {
-  console.log("✅ No architecture violations found.\n");
-  console.log("   All feature imports go through shared layers.");
-  console.log("   No circular dependencies detected.");
+// ── Baseline (ratchet) ──
+// Known legacy violations are recorded so they don't block CI; anything new fails.
+
+if (updateBaseline) {
+  const fingerprints = violations.map(fingerprint).sort();
+  fs.writeFileSync(BASELINE_PATH, JSON.stringify(fingerprints, null, 2) + "\n");
+  console.log(`📝 Baseline updated: ${fingerprints.length} known violation(s) written to scripts/arch-baseline.json\n`);
   process.exit(0);
 }
 
-console.log(`❌ Found ${violations.length} architecture violation(s):\n`);
+const newViolations = violations.filter((v) => !knownViolations.has(fingerprint(v)));
+const legacyCount = violations.length - newViolations.length;
 
-for (const v of violations) {
-  if (v.type === "cross-feature") {
-    console.log(`  ${v.message}`);
-    console.log(`     File: ${v.file}`);
-    console.log(`     Import: ${v.importPath}\n`);
-  } else {
-    console.log(`  ${v.message}\n`);
-  }
+if (legacyCount > 0) {
+  console.log(`⚠️  ${legacyCount} known legacy violation(s) in baseline (not failing — see scripts/arch-baseline.json)\n`);
+}
+
+if (newViolations.length === 0) {
+  console.log("✅ No NEW architecture violations found.\n");
+  console.log("   All feature imports go through shared layers.");
+  console.log("   No circular dependencies detected.");
+  console.log("   No permissive RLS in Pro migrations 55+.");
+  process.exit(0);
+}
+
+console.log(`❌ Found ${newViolations.length} NEW architecture violation(s):\n`);
+
+for (const v of newViolations) {
+  console.log(`  ${v.message}`);
+  if (v.file) console.log(`     File: ${v.file}`);
+  if (v.importPath) console.log(`     Import: ${v.importPath}`);
+  console.log("");
 }
 
 console.log(

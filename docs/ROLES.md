@@ -2,7 +2,7 @@
 
 > **Purpose:** Canonical reference for all roles, capabilities, and terminology across FreeBrain (consumer) and FreeBrain Pro (B2B). Updated 2026-12-01. AI and human reference this file continuously — keep it current.
 >
-> **Cross-reference:** `AGENTS.md` §13 (Pro Feature Isolation), `docs/PRO_FEATURES.md` (technical design), `docs/PRO_PHASE_PLAYBOOK.md` (build plan).
+> **Cross-reference:** `AGENTS.md` §13 (Pro Feature Isolation), `docs/PRO_FEATURES.md` (technical design), `docs/PRO_B2B_PLAN.md` (build plan).
 
 ---
 

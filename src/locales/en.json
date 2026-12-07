@@ -158,8 +158,6 @@
     "brainLoverRemoved": "BrainLover Removed",
     "brainLoverRemovedDesc": "BrainLover link has been removed. You can invite another BrainLover at any time.",
     "failedRemoveLink": "Failed to remove link",
-    "adminTools": "Admin Tools",
-    "adminToolsDesc": "Manage global playlists and videos for all FreeBrainers.",
     "noMovementsYet": "No favorite movements added yet.",
     "noWellnessParamsYet": "No wellness parameters added yet.",
     "generalWellnessLabel": "General Wellness",
@@ -233,7 +231,11 @@
     "user": "User",
     "freebrainer": "FreeBrainer",
     "brainlover": "BrainLover",
-    "pro": "Pro"
+    "pro": "Pro",
+    "brainlover_pro_director": "Pro Director",
+    "brainlover_pro_faculty": "Pro Faculty",
+    "freebrain_trainer": "Trainer",
+    "managed_freebrainer": "Managed FreeBrainer"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -243,7 +245,8 @@
     "profile": "Me",
     "caregiver": "BrainLover Portal",
     "pro": "Pro Dashboard",
-    "adminControls": "Admin Controls"
+    "adminDashboard": "Admin",
+    "roleTesting": "Role Testing"
   },
   "onboarding": {
     "alreadyHaveAccount": "I already have an account",
@@ -969,14 +972,6 @@
     "tabMe": "Me",
     "tabMyTeam": "My Team"
   },
-  "adminControls": {
-    "title": "Admin Controls",
-    "subtitle": "Manage playlists, test sessions, and reset data.",
-    "notAuthorized": "Admin access required.",
-    "clearCacheTitle": "Clear All Caches & Reload",
-    "clearCacheDesc": "Wipes localStorage, service workers, and browser cache. The app will hard-reload immediately. Use this to force all users onto the latest version.",
-    "clearCacheButton": "Clear & Reload"
-  },
   "love": {
     "title": "Love",
     "subtitle": "Encouragement and support from your BrainLover and teammates.",
@@ -1604,5 +1599,40 @@
   "sessionInvite": {
     "title": "Session invite",
     "dismiss": "Got it"
+  },
+  "adminDash": {
+    "title": "Admin",
+    "subtitle": "Stats, users, organizations, and content.",
+    "refresh": "Refresh",
+    "errorPrefix": "Failed to load stats:",
+    "statsTitle": "Stats",
+    "users": "Users",
+    "orgs": "Organizations",
+    "activeSubs": "Active subscriptions",
+    "todayCheckins": "Check-ins today",
+    "managedCheckins": "Managed check-ins",
+    "warnings": "Partial data:",
+    "recentUsers": "Recent users",
+    "noUsers": "No users found.",
+    "colEmail": "Email",
+    "colRole": "Role",
+    "colCreated": "Joined",
+    "orgsTitle": "Organizations",
+    "noOrgs": "No organizations yet.",
+    "notAuthorized": "Admin access required."
+  },
+  "brainAvatar": {
+    "awake": "Awake brain avatar",
+    "sleeping": "Sleeping brain avatar"
+  },
+  "roleTesting": {
+    "title": "Role Testing",
+    "subtitle": "Test accounts, role switching, and debug tools.",
+    "notAuthorized": "Admin access required.",
+    "resetCheckinTitle": "Reset Check-in",
+    "resetCheckinDesc": "Clear today's check-in so you can run the full daily flow again.",
+    "clearCacheTitle": "Clear All Caches & Reload",
+    "clearCacheDesc": "Wipes localStorage, service workers, and browser cache. The app will hard-reload immediately. Use this to force all users onto the latest version.",
+    "clearCacheButton": "Clear & Reload"
   }
 }

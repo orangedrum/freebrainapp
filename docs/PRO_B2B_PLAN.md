@@ -1,0 +1,350 @@
+# FreeBrain Pro — B2B Plan (UX-First, Merged)
+
+> **Purpose:** The single source of truth for building FreeBrain Pro. Merges: (a) B2B/Pro integration, (b) admin dashboard, (c) BrainAvatar + animations, (d) org creation priority, (e) games-as-library-content.
+>
+> **Priority principles:** 1) Org creation = HIGH (first Pro screen). 2) BrainAvatar + animations = HIGH (Duolingo feel, everywhere). 3) Billing = wiring only (flags OFF). 4) Admin (minimal) from day 1. 5) Games = a category of the movement library (Phase 6).
+>
+> **Branch:** `pro-b2b` (off `dev`). All Pro work lands here. **Timeline:** MVP ~day 12, refinement through day 30.
+> **Cross-reference:** `AGENTS.md` §13, `docs/ROLES.md`, `docs/PRO_FEATURES.md`.
+
+---
+
+## How to use this plan
+
+- **You drive, I execute.** Copy an **AI prompt** below and paste it to me. Run a **manual step** yourself when the plan says to.
+- **Every step has Test Criteria.** Do not advance to the next step until ALL its checkboxes pass. If a checkbox fails, tell me which one — that's the bug we fix.
+- Steps are numbered (`1.1`, `1.2`…) and run in order within each phase. Phases may overlap as noted.
+
+## Roadmap Overview
+
+| Phase | Days | Focus |
+|---|---|---|
+| **1 — Foundation** | 1–3 | Migrations 55–62, flags/ProGuard/arch-check, minimal admin, Motion + BrainAvatar scaffold |
+| **2 — Org Creation + Pro Core** | 3–7 | Org UI, faculty invite, managed FreeBrainer add, Pro dashboard, proxy check-in, finalize BrainAvatar |
+| **3 — Engagement Everywhere** | 5–8 | Motion + confetti across consumer check-in + dashboard *(overlaps Phase 2)* |
+| **4 — Billing Wiring** | 8–10 | Stripe + PromoteKit + credits Edge Functions (flags OFF) |
+| **5 — Test + MVP** | 10–12 | Full flow, compliance, RLS, ship |
+| **6 — Refinement** | 12–30 | Full admin, UX polish, games category, onboarding, user testing |
+
+---
+
+## Phase 1 — Foundation (Days 1–3)
+
+**Goal:** Schema + scaffolding + minimal admin. Everything else builds on this.
+
+> **Status (2026-12-04):** AI steps **1.1 ✅ 1.4 ✅ 1.5 ✅ 1.7 ✅**; **yours 1.2 ✅ (8 migrations) and 1.3 ✅ (3 Vercel flags)**. Step 1.6 collapsed to "open `/admin`" — the secret, role-row insert, and curl test were all redundant (see the audit note under 1.5). Remaining: **1.6 (verify `/admin`) → 1.8 (commit)**.
+> **Quality audit (2026-12-04):** removed `AdminRolesSection` (duplicated `docs/ROLES.md`) + its 22 keys × 5 locales; bundle −3.63 kB gzipped. Verified the `admin-stats` Edge Function is the *minimal* backend — the alternative (admin RLS policies on 5 tables) is more code and still cannot read `auth.users` emails.
+> **Two admin views (2026-12-04, deliberate):** one login, two jobs. **`/admin` → "Admin"** = production management (stats, users, orgs, global playlists/videos). **`/role-testing` → "Role Testing"** = QA (test-account org chart, check-in reset, fake Calendly sessions, cache wipe). `PlaylistManager` moved from the old `AdminControls` page to Admin — it sets content for *all* FreeBrainers, so it was misfiled under testing. Mirrors productshift's dashboard/blog-admin/styleguide/career tab split. Do not merge these.
+> Side note: arch-check now uses a ratchet baseline (`scripts/arch-baseline.json`, 20 legacy cross-feature debts recorded — only NEW violations fail CI) and one pre-existing failing test (`twoTierArchitecture` streak save-order) was fixed.
+
+### 1.1 [AI] Generate migrations 55–62
+**Prompt:** "Generate migrations 55–62 per `docs/PRO_FEATURES.md` §Schema and `docs/ROLES.md` §4. Each: additive-only, RLS enabled, org-scoped policies (never `USING (true)`), `org_id` nullable on existing tables. Provide each as a separate SQL file with single statements where possible."
+**Test criteria:**
+- [ ] 8 new files exist: `supabase/migrations/55_organizations.sql` … `62_pro_org_scoping.sql`
+- [ ] Each file contains `ENABLE ROW LEVEL SECURITY` and org-scoped `CREATE POLICY`
+- [ ] Zero occurrences of `USING (true)` in any of the 8 files
+- [ ] `62_pro_org_scoping.sql` adds `org_id` to `managed_freebrainers`, `managed_checkins`, `caregiver_links`, `profiles` (4 tables)
+- [ ] No `DROP` of existing tables/columns anywhere in the 8 files
+
+### 1.2 [You] Run migrations 55–62 in Supabase SQL editor
+**Action:** Paste ONE file at a time (the editor shows only the last result). After each, run its check query.
+**Test criteria (run after each migration):**
+- [ ] `55` → `select count(*) from organizations;` → returns `0` (no error = table exists)
+- [ ] `56` → `select count(*) from org_memberships;` → `0`
+- [ ] `57` → `select count(*) from subscriptions;` → `0`
+- [ ] `58` → `select count(*) from invoices;` → `0`
+- [ ] `59` → `select count(*) from credits_ledger;` → `0`
+- [ ] `60` → `select count(*) from affiliate_codes;` → `0`
+- [ ] `61` → `select count(*) from affiliate_attributions;` → `0`
+- [ ] `62` → `select table_name from information_schema.columns where column_name='org_id' and table_name in ('managed_freebrainers','managed_checkins','caregiver_links','profiles');` → returns **4 rows**
+- [ ] `62` → `select count(*) from pg_policies where tablename='managed_checkins' and qual like '%true%';` → `0` (old `USING (true)` policy gone)
+
+### 1.3 [You] Set Vercel env vars (all OFF)
+**Action:** Vercel dashboard → Settings → Environment Variables. Add all three, value `false`, for Production + Preview + Development.
+**Test criteria:**
+- [ ] `VITE_PRO_STRIPE_ENABLED=false` exists
+- [ ] `VITE_PRO_AFFILIATE_ENABLED=false` exists
+- [ ] `VITE_PRO_CONTENT_CREDITS_ENABLED=false` exists
+- [ ] After next deploy: no `/pro` route reachable, no Stripe script loaded (check browser network tab on the consumer dashboard → zero `stripe` requests)
+
+### 1.4 [AI] Scaffolding: feature flags + ProGuard + architecture check
+**Prompt:** "Create `src/lib/featureFlags.ts` with `PRO_FEATURES` object (env-driven, OFF by default). Create `src/components/auth/ProGuard.tsx` (role + subscription check, mirrors `RoleGuards.tsx`). Update `scripts/check-architecture.js` to fail on: imports from `src/features/pro/` into free features, Stripe imports outside `src/features/pro/stripe/`, `USING (true)` in new Pro migrations. Run `node scripts/check-architecture.js`."
+**Test criteria:**
+- [ ] `tsc --noEmit` → zero errors
+- [ ] `node scripts/check-architecture.js` → passes (exit 0)
+- [ ] Temporary test: add `import "@/features/pro/anything"` to a free-tier file → arch check **fails** → remove it → passes again (proves the guard works)
+- [ ] `PRO_FEATURES` all return `false` when env vars are absent (delete vars locally → still false)
+- [ ] `ProGuard.tsx` blocks a non-Pro role (renders fallback, not children)
+
+### 1.5 [AI] Minimal admin dashboard
+**Prompt:** "Create `src/pages/admin/AdminDashboard.tsx` (slim composition <150 lines) with `AdminStatsSection` (users by role, active orgs, MRR, recent check-ins), `AdminRolesSection` (renders `docs/ROLES.md` capability matrix live), `AdminUsersSection` (list with role/org/subscription). Gate behind `user_roles` admin role. Create Supabase Edge Function `admin-stats` (secret key auth, matches `send-push` pattern) querying `user_roles`, `organizations`, `subscriptions`, `profiles`, `daily_checkins`. Adapt from `product-shift-site/backend/src/admin.ts` `/stats`."
+**Test criteria:**
+- [ ] `tsc --noEmit` + `npm run build` both clean
+- [ ] File `src/pages/admin/AdminDashboard.tsx` is under 150 lines
+- [ ] Edge Function `admin-stats` exists in `supabase/functions/` and rejects any request lacking a valid admin JWT (401)
+- [ ] No `USING (true)` or service-role key exposed to the client
+
+> **Audit note (2026-12-04):** `AdminRolesSection` was **removed** — it duplicated `docs/ROLES.md` (its own comment required "keep the two in sync") and cost 22 locale keys × 5 languages of docs content. `docs/ROLES.md` is the single source of truth for role capabilities. Also dropped: `ADMIN_SECRET_KEY` (the function authenticates the app's admin JWT — same mechanism RLS already uses).
+
+### 1.6 [You] Verify admin access
+**Action:** Nothing to install. Two of the three original sub-steps were redundant and are cancelled:
+- ~~create `ADMIN_SECRET_KEY`~~ — not needed; `useAdminStats` sends your logged-in session, and the function checks your `user_roles` admin row.
+- ~~insert admin role row~~ — already exists; migration 07 created it for `jeankaluza@gmail.com`.
+- ~~curl test~~ — superseded by simply opening the page.
+
+**Test criteria:**
+- [ ] Logged in as you → `/admin` renders stats + recent users + orgs, with **no** "Partial data" warning line (a warning means a migration is missing)
+- [ ] Logged in as test FreeBrainer (`jeankaluza+freebrainer@gmail.com`) → `/admin` shows "Admin access required."
+
+### 1.7 [AI] Install Motion + react-confetti, scaffold BrainAvatar
+**Prompt:** "Install `motion` (hybrid) + `react-confetti`. Scaffold `src/components/shared/BrainAvatar.tsx` with props `state`, `accessories`, `size`, `className` — placeholder SVG body + CSS `@keyframes float`. Full SVG assets arriving from designer."
+**Test criteria:**
+- [ ] `npm run build` clean; bundle growth ≤ ~30KB gzipped (compare before/after)
+- [ ] `<BrainAvatar state="awake" size={64} />` renders a placeholder brain that floats
+- [ ] `<BrainAvatar state="sleeping" />` renders a visibly different (closed-eyes) state
+- [ ] Colors come from HSL tokens only — grep the file for `#` hex or `text-white` → zero hits
+
+### 1.8 [You] Commit Phase 1
+**Action:**
+```bash
+git add -A
+git commit -m "feat(pro): Phase 1 — schema, scaffolding, minimal admin, BrainAvatar scaffold"
+git push origin pro-b2b
+```
+**Test criteria:**
+- [ ] Push succeeds; Vercel preview deploy builds green
+- [ ] Consumer app on the preview URL behaves identically to before (spot-check dashboard + check-in)
+
+---
+
+## Phase 2 — Org Creation + Pro Core UX (Days 3–7) ← HIGH
+
+**Goal:** First Pro screen (org creation) works end-to-end, plus core Pro surfaces.
+
+### 2.1 [AI] Org creation UI
+**Prompt:** "Create org creation UI: `src/features/pro/org/OrgCreation.tsx` (facility name → `organizations` row + `org_memberships` director row → redirect to Pro dashboard). First screen of Pro onboarding. Use HSL tokens + shadcn."
+**Test criteria:**
+- [ ] `tsc --noEmit` + build clean; file < 300 lines
+- [ ] Submitting a facility name creates exactly ONE `organizations` row + ONE `org_memberships` row (check in SQL: `select * from org_memberships where role='brainlover_pro_director';`)
+- [ ] No hardcoded colors/strings (grep for `#`, `text-white`, bare English in JSX)
+- [ ] Arch check passes (imports only within `src/features/pro/` or `shared/`/`lib/`)
+
+### 2.2 [AI] Faculty invite flow
+**Prompt:** "Create faculty invite flow: `src/features/pro/org/FacultyInvite.tsx` (director enters email → invite → faculty accepts → `org_memberships` role=`brainlover_pro_faculty`). Adapt from existing `brainloverInvites.ts` patterns."
+**Test criteria:**
+- [ ] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `brainlover_pro_faculty` (SQL check)
+- [ ] Faculty user sees ONLY their org's data (create a 2nd org in SQL → faculty sees zero rows from it)
+- [ ] Faculty cannot reach billing UI (navigating to it → blocked by `ProGuard`/role check)
+
+### 2.3 [AI] Managed FreeBrainer add
+**Prompt:** "Create managed FreeBrainer add: `src/features/pro/residents/ManagedFreeBrainerForm.tsx` (name, avatar, conditions, location → `managed_freebrainers` row with `org_id`). Extend existing `managed_freebrainers` schema — do NOT create a parallel table."
+**Test criteria:**
+- [ ] Submitting creates a `managed_freebrainers` row with correct `org_id` (SQL check) — **no new table created** (verify `select count(*) from information_schema.tables where table_name like '%freebrainer%';` unchanged except existing)
+- [ ] Row has NO `auth.users` entry (managed FB = hosted, not a user)
+- [ ] Faculty of same org can read it; other org cannot (SQL check with two orgs)
+
+### 2.4 [AI] Pro dashboard
+**Prompt:** "Create Pro dashboard: `src/features/pro/dashboard/ProDashboard.tsx` (residents list + statuses + org points summary). Reuse existing `daily_checkins` + `managed_checkins` data."
+**Test criteria:**
+- [ ] Dashboard lists only the org's managed FreeBrainers (two-org test passes)
+- [ ] Points summary = sum of `managed_checkins.points_earned` for the org (spot-check against SQL: `select sum(points_earned) from managed_checkins where org_id='<org>';`)
+- [ ] Under 300 lines; sections extracted to feature folder
+
+### 2.5 [AI] Proxy check-in
+**Prompt:** "Create proxy check-in: `src/features/pro/checkin/ProxyCheckIn.tsx` (faculty selects resident → records check-in → `managed_checkins` row with `checked_by` + `points_earned`). Faculty does movements WITH resident."
+**Test criteria:**
+- [ ] Completing one creates exactly ONE `managed_checkins` row: `checked_by` = faculty user id, `points_earned` = 10 (or configured value)
+- [ ] Same resident + same date twice → second is blocked/updates (UNIQUE(`managed_freebrainer_id`,`checkin_date`) respected — no duplicate row)
+- [ ] Points total on dashboard increases accordingly
+
+### 2.6 [AI] Finalize BrainAvatar + Pro animations
+**Prompt:** "Finalize `BrainAvatar.tsx` with designer's SVGs (state swap: awake/sleeping, accessory layers). Apply Motion spring animations to Pro screens (org creation, dashboard transitions). Add confetti on org creation success."
+**Test criteria:**
+- [ ] Awake/sleeping toggle visibly works; accessories compose (glasses + hat together)
+- [ ] Confetti fires exactly once on org creation success
+- [ ] No animation jank on a mid-tier phone / throttled CPU (DevTools 4× slowdown)
+- [ ] HSL tokens only; bundle still ≤ ~30KB over baseline
+
+### 2.7 [You] End-to-end Pro walkthrough + commit
+**Action:** Sign up test director → create org → invite test faculty → add test managed FB → faculty proxy check-ins → confirm points. Then:
+```bash
+git add -A
+git commit -m "feat(pro): Phase 2 — org creation, faculty, residents, dashboard, proxy check-in"
+git push origin pro-b2b
+```
+**Test criteria:**
+- [ ] Full walkthrough completes with zero console errors
+- [ ] Every step above passes its SQL checks
+- [ ] Preview deploy green; consumer app unaffected
+
+---
+
+## Phase 3 — Engagement Everywhere (Days 5–8) ← overlaps Phase 2
+
+**Goal:** Duolingo feel across the WHOLE app.
+
+### 3.1 [AI] Consumer check-in animations
+**Prompt:** "Apply Motion + confetti animations to consumer check-in flow: bouncy transitions between steps, spring on button presses, confetti on check-in complete + streak milestones. Use `src/hooks/useCelebration.ts` (confetti helper)."
+**Test criteria:**
+- [ ] Every check-in step transition animates (no skipped/abrupt jumps)
+- [ ] Confetti fires on check-in complete AND on streak milestone — and only then (complete a check-in twice → no double confetti)
+- [ ] PWA update deferral still works: trigger an update during video step → reload happens only after video completes (existing `usePWAUpdate` behavior unbroken)
+- [ ] `tsc` + build clean
+
+### 3.2 [AI] BrainAvatar on consumer dashboard
+**Prompt:** "Add BrainAvatar to consumer FreeBrainer dashboard (awake when checked in today, sleeping when not). Floating CSS animation."
+**Test criteria:**
+- [ ] Checked in today → awake; not checked in → sleeping (verify both states same day by toggling test data)
+- [ ] Float animation runs without layout shift (no CLS impact — inspect performance tab)
+- [ ] Works in dev-bypass mode too (admin "Switch Role" preview shows the avatar)
+
+### 3.3 [AI] Dashboard card animations
+**Prompt:** "Add Motion `layout` animations to dashboard cards (streak, ratio, insights) for smooth reordering."
+**Test criteria:**
+- [ ] Cards reorder smoothly when data changes (no pop-in)
+- [ ] No performance regression: dashboard interaction latency feels unchanged on throttled CPU
+- [ ] Arch check + build clean
+
+### 3.4 [You] Review + commit
+**Action:** Review animations on consumer flow (phone + desktop). Then:
+```bash
+git add -A
+git commit -m "feat(pro): Phase 3 — app-wide motion, celebrations, BrainAvatar"
+git push origin pro-b2b
+```
+**Test criteria:**
+- [ ] Animations feel light/fast (your subjective call — flag anything that feels slow)
+- [ ] Existing check-in 7/7 notification tests still pass (nothing regressed)
+- [ ] Preview deploy green
+
+---
+
+## Phase 4 — Billing Wiring (Days 8–10) ← flags stay OFF
+
+**Goal:** Working plumbing, not a polished UX flow.
+
+### 4.1 [You] Stripe dashboard setup
+**Action:** Create Pro legal entity's Stripe account → products/prices (flexible tiers) → webhook endpoint → `https://omcbwbhtjrozbgvzqdya.supabase.co/functions/v1/stripe-webhook`. Copy secret + signing secret.
+**Test criteria:**
+- [ ] Webhook endpoint shows in Stripe (URL exactly as above, events: `checkout.session.completed`, `customer.subscription.*`, `invoice.*`)
+- [ ] You have `STRIPE_SECRET_KEY` (test mode) + `STRIPE_WEBHOOK_SECRET` saved somewhere safe
+
+### 4.2 [AI] Stripe Edge Functions
+**Prompt:** "Port Stripe checkout/portal/webhook from `product-shift-site/backend/src/index.ts` + `services.ts` into FreeBrain Edge Functions: `stripe-create-checkout`, `stripe-portal`, `stripe-webhook`. Replace Express routes with Edge Functions. Replace `customers.plan_status` with `subscriptions.status` + `org_memberships`. Idempotent webhook (unique on Stripe event ID). Do NOT port Express auth middleware."
+**Test criteria:**
+- [ ] Zero Stripe imports outside `supabase/functions/` + `src/features/pro/stripe/` (grep + arch check)
+- [ ] Webhook rejects bad signatures (send fake signature → 400)
+- [ ] Same Stripe event delivered twice → only ONE `subscriptions`/event row (idempotency SQL check)
+- [ ] No Express auth middleware ported; no service-role key in client code
+
+### 4.3 [You] PromoteKit dashboard + secrets
+**Action:** Create campaign → webhook URL → `https://omcbwbhtjrozbgvzqdya.supabase.co/functions/v1/promotekit-webhook`. Copy API key + webhook secret. Then set all 4 secrets:
+```bash
+supabase secrets set STRIPE_SECRET_KEY=... STRIPE_WEBHOOK_SECRET=... PROMOTEKIT_API_KEY=... PROMOTEKIT_WEBHOOK_SECRET=...
+```
+**Test criteria:**
+- [ ] `supabase secrets list` (or Dashboard → Edge Functions → Secrets) shows all 4
+- [ ] Old project's webhook no longer points at conflicting URL (or events filtered by campaign)
+
+### 4.4 [AI] PromoteKit webhook + credits ledger UI
+**Prompt:** "Create PromoteKit webhook Edge Function `promotekit-webhook`: verify signature, upsert `affiliate_attributions`, on conversion credit `credits_ledger` (reason=`affiliate`) idempotently (unique on `reference_id`). Wire credits ledger: `src/features/pro/credits/useCredits.ts` — balance = SUM of ledger rows, never UPDATE. `CreditsSection.tsx` shows balance + history."
+**Test criteria:**
+- [ ] Test PromoteKit event → `affiliate_attributions` row created
+- [ ] Conversion event → `credits_ledger` row with `reason='affiliate'`; replaying the same event → still ONE row
+- [ ] Balance displayed = `select sum(amount) from credits_ledger where org_id='…'` exactly
+- [ ] No `UPDATE` statement touches `credits_ledger` (grep the feature folder)
+
+### 4.5 [You] Deploy functions + commit
+**Action:** Paste 4 functions into Supabase Dashboard. Verify flags still `false` in Vercel. Then:
+```bash
+git add -A
+git commit -m "feat(pro): Phase 4 — Stripe + PromoteKit + credits wiring (flags OFF)"
+git push origin pro-b2b
+```
+**Test criteria:**
+- [ ] All 4 functions listed in Supabase Dashboard and return sane errors without secrets/signatures
+- [ ] Flags still OFF → zero Pro UI visible to regular users
+- [ ] Preview deploy green
+
+---
+
+## Phase 5 — Test + MVP (Days 10–12)
+
+### 5.1 [AI] Dev-bypass + integration tests
+**Prompt:** "Add Pro tables to dev-bypass mock Supabase client's table map (no 400 errors). Write integration test: director subscribes → `subscriptions.status` active → faculty reads `managed_freebrainers` in org → second org invisible. Verify `credits_ledger` idempotency (same webhook twice = one credit)."
+**Test criteria:**
+- [ ] Dev-bypass (admin Switch Role) on a Pro screen → no `400 invalid input syntax for type uuid` errors
+- [ ] Integration test suite passes
+- [ ] Two-org RLS test passes (org B sees nothing of org A)
+
+### 5.2 [You] Real-user + compliance testing
+**Action:** Full walkthrough: signup → org → faculty → managed FB → proxy check-in → (test) subscribe → portal → cancel. Check network tab on a free-tier session. Create a 2nd org for the RLS test.
+**Test criteria:**
+- [ ] Full flow completes end-to-end with zero console errors
+- [ ] Free-tier session network tab → ZERO `stripe.com` / `api.stripe.com` requests
+- [ ] Org B sees none of Org A's data
+- [ ] Cancel subscription → webhook → `subscriptions.status` = `canceled`
+
+### 5.3 [You] Enable flags for test org + commit
+**Action:** Set `VITE_PRO_STRIPE_ENABLED=true` (staging branch domain first), then:
+```bash
+git add -A
+git commit -m "feat(pro): Phase 5 — tests, dev-bypass mapping, MVP ready"
+git push origin pro-b2b
+```
+**Test criteria:**
+- [ ] Test org sees Pro UI; regular users still don't (flag per-environment verified)
+- [ ] All tests green; preview deploy green
+- [ ] **MVP SHIP checklist complete** — all Phase 1–5 checkboxes checked
+
+---
+
+## Phase 6 — Refinement (Days 12–30)
+
+### 6.1 [AI] Full admin port
+**Prompt:** "Port remaining `product-shift-site/backend/src/admin.ts` routes to FreeBrain Edge Functions: `/invite-user`, `/compensate-user` (credits_ledger INSERT), `/refund` (Stripe refund API), `/delete-users`, `/coupons`, `/errors/:id`, `/test-email`. Add admin sections."
+**Test criteria:**
+- [ ] Each admin action works AND is admin-gated (non-admin gets 401/403 on every route)
+- [ ] `compensate-user` creates an INSERT (not UPDATE) in `credits_ledger` with `reason='manual_adjustment'`
+- [ ] All new Edge Functions validate the secret key
+
+### 6.2 [AI] Games category + "shoot the bunny"
+**Prompt:** "Add **games** as a category to the movement library (alongside yoga, dance, boxing). Extend playlist/video category taxonomy. Read `github.com/orangedrum/freebrainsite` and port 'shoot the bunny' into `src/features/library/` as a game-category movement."
+**Test criteria:**
+- [ ] Library shows `games` category alongside yoga/dance/boxing (all 5 locale files updated)
+- [ ] "Shoot the bunny" plays from the library in all 5 locales
+- [ ] No import crosses feature folders (arch check passes)
+
+### 6.3 [AI] Pro onboarding wizard + content credits
+**Prompt:** "Add Pro onboarding flow (org creation → faculty invite → managed FB add → subscribe) as a guided wizard. Implement content-view credits (reason=`content_view`) when metric confirmed (views for now)."
+**Test criteria:**
+- [ ] New Pro user can complete onboarding start-to-finish without dead ends
+- [ ] Content view → exactly one `credits_ledger` row per view event (idempotency check)
+- [ ] Onboarding uses `t()` everywhere — switch locale, no English leaks
+
+### 6.4 [You] UX polish + user testing
+**Action:** Run user-testing sessions; report issues; monitor Stripe/PromoteKit/Supabase logs.
+**Test criteria:**
+- [ ] Every reported issue has a fix or a documented deferral
+- [ ] Zero failed webhook deliveries in logs over the test window
+- [ ] BrainAvatar + animations pass your "feels light and fast" bar on a real phone
+
+---
+
+## Manual To-Do Master List
+
+| # | Task | Step |
+|---|---|---|
+| 1 | Run migrations 55–62 (one at a time + check queries) | 1.2 |
+| 2 | Set Vercel env vars (flags OFF) | 1.3 |
+| 3 | Verify `/admin` renders for you and blocks the test FreeBrainer | 1.6 |
+| 4 | Commit/push Phase 1 | 1.8 |
+| 5 | Test org + director + faculty + managed FB walkthrough | 2.7 |
+| 6 | Provide BrainAvatar SVGs (14 assets) | 2.6 |
+| 7 | Review consumer animations | 3.4 |
+| 8 | Stripe account + products + webhook | 4.1 |
+| 9 | PromoteKit campaign + webhook + 4 Supabase secrets | 4.3 |
+| 10 | Deploy 4 billing functions + commit | 4.5 |
+| 11 | Real-user + compliance + RLS testing | 5.2 |
+| 12 | Enable flags for test org + commit | 5.3 |
+| 13 | Monitor + UX feedback + "shoot the bunny" assets | 6.4 |

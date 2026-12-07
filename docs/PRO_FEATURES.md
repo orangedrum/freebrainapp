@@ -2,7 +2,7 @@
 
 > **Purpose:** Technical description of B2B/Pro features for review before adding to `FEATURES.md`. Source repo for extraction: `github.com/orangedrum/product-shift-site` (React + Supabase + Tailwind + Express + Stripe + Resend — fully compatible stack). Updated 2026-12-01.
 >
-> **Cross-reference:** `AGENTS.md` §13, `docs/ROLES.md`, `docs/PRO_PHASE_PLAYBOOK.md`.
+> **Cross-reference:** `AGENTS.md` §13, `docs/ROLES.md`, `docs/PRO_B2B_PLAN.md`.
 
 ---
 
@@ -175,7 +175,7 @@
 | Source route | FreeBrain target | Priority |
 |---|---|---|
 | `/stats` | `admin-stats` Edge Function → `AdminStatsSection` (users by role, orgs, subs, revenue, check-ins) | **MVP (Phase 4.5)** |
-| Roles documentation | `AdminRolesSection` — renders `docs/ROLES.md` capability matrix live | **MVP (Phase 4.5)** |
+| Roles documentation | **Not ported** — `docs/ROLES.md` is the single source of truth (an in-app copy was built in Phase 1.5, then removed in the 2026-12-04 audit as a duplicate) | — |
 | User list | `AdminUsersSection` | **MVP (Phase 4.5)** |
 | `/invite-user` | Adapt (FreeBrain invite flow + magic link) | Week 2–3 |
 | `/compensate-user` | Adapt → `credits_ledger` INSERT + Resend email | Week 2–3 |

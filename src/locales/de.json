@@ -112,8 +112,9 @@
     "profile": "Ich",
     "caregiver": "BrainLover Portal",
     "pro": "Pro Dashboard",
-    "adminControls": "Admin-Kontrollen",
-    "wall": "Wand"
+    "wall": "Wand",
+    "adminDashboard": "Admin",
+    "roleTesting": "Rollen-Testing"
   },
   "alerts": {
     "pokeTitle": "Ihr BrainLover hat Sie an das Bewegen erinnert!",
@@ -168,8 +169,6 @@
     "brainLoverRemoved": "BrainLover Entfernt",
     "brainLoverRemovedDesc": "Die BrainLover-Verknüpfung wurde entfernt. Sie können jederzeit einen anderen BrainLover einladen.",
     "failedRemoveLink": "Verknüpfung konnte nicht entfernt werden",
-    "adminTools": "Admin-Werkzeuge",
-    "adminToolsDesc": "Globale Playlists und Videos für alle FreeBrainer verwalten.",
     "noMovementsYet": "Noch keine Lieblingsbewegungen hinzugefügt.",
     "noWellnessParamsYet": "Noch keine Wellness-Parameter hinzugefügt.",
     "generalWellnessLabel": "Allgemeines Wellness",
@@ -965,14 +964,6 @@
     "tabMe": "Ich",
     "tabMyTeam": "Mein Team"
   },
-  "adminControls": {
-    "title": "Admin-Kontrollen",
-    "subtitle": "Playlists verwalten, Sitzungen testen und Daten zurücksetzen.",
-    "notAuthorized": "Admin-Zugriff erforderlich.",
-    "clearCacheTitle": "Alle Caches löschen & neu laden",
-    "clearCacheDesc": "Löscht localStorage, Service Worker und Browser-Cache. Die App wird sofort neu geladen.",
-    "clearCacheButton": "Löschen & Neu laden"
-  },
   "support": {
     "subtitle": "Bildungsressourcen zur Unterstützung Ihrer Bewegungsreise."
   },
@@ -1537,7 +1528,11 @@
     "user": "Benutzer",
     "freebrainer": "FreeBrainer",
     "brainlover": "BrainLover",
-    "pro": "Pro"
+    "pro": "Pro",
+    "brainlover_pro_director": "Pro-Direktor",
+    "brainlover_pro_faculty": "Pro-Mitglied",
+    "freebrain_trainer": "Trainer",
+    "managed_freebrainer": "Managed FreeBrainer"
   },
   "inviteBLChoice": {
     "title": "Einen BrainLover einladen",
@@ -1606,5 +1601,40 @@
   "sessionInvite": {
     "title": "Sitzungseinladung",
     "dismiss": "Verstanden"
+  },
+  "adminDash": {
+    "title": "Admin",
+    "subtitle": "Statistiken, Benutzer, Organisationen und Inhalte.",
+    "refresh": "Aktualisieren",
+    "errorPrefix": "Statistik konnte nicht geladen werden:",
+    "statsTitle": "Statistik",
+    "users": "Benutzer",
+    "orgs": "Organisationen",
+    "activeSubs": "Aktive Abonnements",
+    "todayCheckins": "Check-ins heute",
+    "managedCheckins": "Verwaltete Check-ins",
+    "warnings": "Unvollständige Daten:",
+    "recentUsers": "Neueste Benutzer",
+    "noUsers": "Keine Benutzer gefunden.",
+    "colEmail": "E-Mail",
+    "colRole": "Rolle",
+    "colCreated": "Beigetreten",
+    "orgsTitle": "Organisationen",
+    "noOrgs": "Noch keine Organisationen.",
+    "notAuthorized": "Admin-Zugriff erforderlich."
+  },
+  "brainAvatar": {
+    "awake": "Waches Gehirn-Avatar",
+    "sleeping": "Schlafendes Gehirn-Avatar"
+  },
+  "roleTesting": {
+    "title": "Rollen-Testing",
+    "subtitle": "Testkonten, Rollenwechsel und Debug-Tools.",
+    "notAuthorized": "Admin-Zugriff erforderlich.",
+    "resetCheckinTitle": "Check-in zurücksetzen",
+    "resetCheckinDesc": "Lösche den heutigen Check-in, damit du den täglichen Ablauf erneut durchlaufen kannst.",
+    "clearCacheTitle": "Alle Caches löschen & neu laden",
+    "clearCacheDesc": "Löscht localStorage, Service Worker und Browser-Cache. Die App wird sofort neu geladen.",
+    "clearCacheButton": "Löschen & Neu laden"
   }
 }

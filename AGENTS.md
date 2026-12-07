@@ -419,9 +419,9 @@ This applies to:
 
 > **Reasoning (read before editing):** FreeBrain Pro is a B2B tier sold under a **separate legal entity**. Stripe billing, PromoteKit affiliate, and org management must be isolated from the free consumer tier for (a) **legal/compliance separation**, (b) **PCI scope reduction**, and (c) **bundle hygiene** (free users never download billing code).
 >
-> We deliberately use a **SINGLE repo with strict feature gating** (not two repos). Two codebases drift — this is the exact "dev-bypass vs real user" bug class already documented in Section 1. A monorepo split is **deferred until Pro revenue justifies it** (Phase 4 in `docs/PRO_PHASE_PLAYBOOK.md`).
+> We deliberately use a **SINGLE repo with strict feature gating** (not two repos). Two codebases drift — this is the exact "dev-bypass vs real user" bug class already documented in Section 1. A monorepo split is **deferred until Pro revenue justifies it** (Phase 4 in `docs/PRO_B2B_PLAN.md`).
 >
-> Reference docs: `docs/ROLES.md`, `docs/PRO_FEATURES.md`, `docs/PRO_PHASE_PLAYBOOK.md`. Source repo for extraction: `github.com/orangedrum/product-shift-site` (read-only reference; never move code, only copy + adapt).
+> Reference docs: `docs/ROLES.md`, `docs/PRO_FEATURES.md`, `docs/PRO_B2B_PLAN.md`. Source repo for extraction: `github.com/orangedrum/product-shift-site` (read-only reference; never move code, only copy + adapt).
 
 ### Rules
 

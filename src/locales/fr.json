@@ -113,7 +113,8 @@
     "profile": "Moi",
     "caregiver": "Portail BrainLover",
     "pro": "Tableau de bord Pro",
-    "adminControls": "Contrôles Admin"
+    "adminDashboard": "Admin",
+    "roleTesting": "Test des rôles"
   },
   "alerts": {
     "pokeTitle": "Votre BrainLover vous a rappelé de bouger !",
@@ -168,8 +169,6 @@
     "brainLoverRemoved": "BrainLover Supprimé",
     "brainLoverRemovedDesc": "Le lien BrainLover a été supprimé. Vous pouvez inviter un autre BrainLover à tout moment.",
     "failedRemoveLink": "Échec de la suppression du lien",
-    "adminTools": "Outils Admin",
-    "adminToolsDesc": "Gérer les playlists et vidéos globales pour tous les FreeBrainers.",
     "noMovementsYet": "Aucun mouvement favori ajouté pour le moment.",
     "noWellnessParamsYet": "Aucun paramètre de bien-être ajouté pour le moment.",
     "generalWellnessLabel": "Bien-être Général",
@@ -965,14 +964,6 @@
     "tabMe": "Moi",
     "tabMyTeam": "Mon Équipe"
   },
-  "adminControls": {
-    "title": "Contrôles Admin",
-    "subtitle": "Gérer les playlists, tester les sessions et réinitialiser les données.",
-    "notAuthorized": "Accès administrateur requis.",
-    "clearCacheTitle": "Effacer Tous les Caches & Recharger",
-    "clearCacheDesc": "Efface localStorage, service workers et cache du navigateur. L'app se rechargera immédiatement.",
-    "clearCacheButton": "Effacer & Recharger"
-  },
   "support": {
     "subtitle": "Ressources éducatives pour soutenir votre parcours de mouvement."
   },
@@ -1537,7 +1528,11 @@
     "user": "Utilisateur",
     "freebrainer": "FreeBrainer",
     "brainlover": "BrainLover",
-    "pro": "Pro"
+    "pro": "Pro",
+    "brainlover_pro_director": "Directeur Pro",
+    "brainlover_pro_faculty": "Membre Pro",
+    "freebrain_trainer": "Entraîneur",
+    "managed_freebrainer": "FreeBrainer géré"
   },
   "inviteBLChoice": {
     "title": "Inviter un BrainLover",
@@ -1606,5 +1601,40 @@
   "sessionInvite": {
     "title": "Invitation à une séance",
     "dismiss": "Compris"
+  },
+  "adminDash": {
+    "title": "Admin",
+    "subtitle": "Statistiques, utilisateurs, organisations et contenus.",
+    "refresh": "Actualiser",
+    "errorPrefix": "Échec du chargement des statistiques :",
+    "statsTitle": "Statistiques",
+    "users": "Utilisateurs",
+    "orgs": "Organisations",
+    "activeSubs": "Abonnements actifs",
+    "todayCheckins": "Check-ins du jour",
+    "managedCheckins": "Check-ins gérés",
+    "warnings": "Données partielles :",
+    "recentUsers": "Utilisateurs récents",
+    "noUsers": "Aucun utilisateur trouvé.",
+    "colEmail": "E-mail",
+    "colRole": "Rôle",
+    "colCreated": "Inscrit le",
+    "orgsTitle": "Organisations",
+    "noOrgs": "Pas encore d'organisations.",
+    "notAuthorized": "Accès administrateur requis."
+  },
+  "brainAvatar": {
+    "awake": "Avatar de cerveau éveillé",
+    "sleeping": "Avatar de cerveau endormi"
+  },
+  "roleTesting": {
+    "title": "Test des rôles",
+    "subtitle": "Comptes de test, changement de rôle et outils de débogage.",
+    "notAuthorized": "Accès administrateur requis.",
+    "resetCheckinTitle": "Réinitialiser le check-in",
+    "resetCheckinDesc": "Effacez le check-in du jour pour refaire tout le parcours quotidien.",
+    "clearCacheTitle": "Effacer Tous les Caches & Recharger",
+    "clearCacheDesc": "Efface localStorage, service workers et cache du navigateur. L'app se rechargera immédiatement.",
+    "clearCacheButton": "Effacer & Recharger"
   }
 }

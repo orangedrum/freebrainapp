@@ -139,3 +139,20 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+/* ── BrainAvatar float (docs/PRO_FEATURES.md §12 engagement layer) ── */
+@keyframes fb-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.fb-float {
+  animation: fb-float 3s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-float {
+    animation: none;
+  }
+}

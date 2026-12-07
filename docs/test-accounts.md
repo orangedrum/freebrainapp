@@ -1,7 +1,7 @@
 # Test Accounts — Reference
 
 > **Purpose:** document the FreeBrain test accounts (emails, roles, relationships) so the director can verify role behavior without digging through Supabase.
-> The accounts are rendered visually on the admin page (`/admin-controls` → **Test Accounts**) from `src/features/admin/testAccounts.ts`.
+> The accounts are rendered visually on the role-testing page (`/role-testing` → **Test Accounts**) from `src/features/admin/testAccounts.ts`.
 > Keep this file, that data file, and the panel in sync.
 
 ## Snapshot (Sep 2026)

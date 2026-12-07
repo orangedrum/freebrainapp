@@ -1,0 +1,22 @@
+[
+  "cross-feature|features/brainlover/BrainLoverCheckInModal.tsx|features/checkin/CheckInFlow",
+  "cross-feature|features/brainlover/BrainLoverCheckInModal.tsx|features/checkin/useCheckInData",
+  "cross-feature|features/brainlover/BrainLoverJointCheckInCard.tsx|features/checkin/ActivityLogInput",
+  "cross-feature|features/brainlover/BrainLoverJointCheckInCard.tsx|features/checkin/CheckInTimeStep",
+  "cross-feature|features/brainlover/BrainLoverJointCheckInCard.tsx|features/checkin/CheckInVideoStep",
+  "cross-feature|features/brainlover/BrainLoverJointCheckInCard.tsx|features/checkin/ScoreCountUp",
+  "cross-feature|features/brainlover/BrainLoverMeTab.tsx|features/profile/useProfileData",
+  "cross-feature|features/brainlover/BrainLoverProfileTabs.tsx|features/profile/useProfileData",
+  "cross-feature|features/brainlover/BrainLoverRosterExpanded.tsx|features/freebrainer/useTeamRoster",
+  "cross-feature|features/brainlover/BrainLoverRosterMinimized.tsx|features/freebrainer/useTeamRoster",
+  "cross-feature|features/brainlover/BrainLoverTeamCard.tsx|features/checkin/RallyTeamModal",
+  "cross-feature|features/brainlover/BrainLoverTeamCard.tsx|features/freebrainer/LeaveTeamButton",
+  "cross-feature|features/brainlover/BrainLoverTeamCard.tsx|features/freebrainer/useTeamRoster",
+  "cross-feature|features/brainlover/BrainLoverTeamSection.tsx|features/freebrainer/useTeamProfile",
+  "cross-feature|features/brainlover/BrainLoverTeamSection.tsx|features/freebrainer/useTeamRoster",
+  "cross-feature|features/brainlover/useBrainLoverLeaderboard.ts|features/freebrainer/useLeaderboardData",
+  "cross-feature|features/brainlover/useBrainLoverUpdates.ts|features/sessions/useVirtualSessions",
+  "cross-feature|features/brainlover/useFreeBrainerProfile.ts|features/profile/useProfileData",
+  "cross-feature|features/freebrainer/StreakRatioCard.tsx|features/checkin/useCheckInData",
+  "cross-feature|features/freebrainer/TeamSection.tsx|features/checkin/RallyTeamModal"
+]

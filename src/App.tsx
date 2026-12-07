@@ -14,7 +14,8 @@ import Profile from "./pages/Profile";
 import BrainLoverDashboard from "./pages/BrainLoverDashboard";
 import BrainLoverUpdates from "./pages/BrainLoverUpdates";
 import BrainLoverProDashboard from "./pages/BrainLoverProDashboard";
-import AdminControls from "./pages/AdminControls";
+import RoleTesting from "./pages/RoleTesting";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 import JoinTeam from "./pages/JoinTeam";
 import NotFound from "./pages/NotFound";
 import { useEffect } from "react";
@@ -120,10 +121,18 @@ const App = () => (
             }
           />
           <Route
-            path="/admin-controls"
+            path="/admin"
             element={
               <ProtectedRoute>
-                <AdminControls />
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/role-testing"
+            element={
+              <ProtectedRoute>
+                <RoleTesting />
               </ProtectedRoute>
             }
           />
