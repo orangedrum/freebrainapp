@@ -1636,5 +1636,19 @@
     "clearCacheTitle": "Alle Caches löschen & neu laden",
     "clearCacheDesc": "Löscht localStorage, Service Worker und Browser-Cache. Die App wird sofort neu geladen.",
     "clearCacheButton": "Löschen & Neu laden"
+  },
+  "proOrg": {
+    "title": "Organisation erstellen",
+    "subtitle": "FreeBrain Pro beginnt mit Ihrer Einrichtung.",
+    "nameLabel": "Name der Einrichtung",
+    "namePlaceholder": "z. B. Sonnenheim Pflege",
+    "submit": "Organisation erstellen",
+    "errorPrefix": "Organisation konnte nicht erstellt werden:"
+  },
+  "proDash": {
+    "noOrg": "Sie haben noch keine Organisation.",
+    "createCta": "Organisation erstellen",
+    "residentsTitle": "Bewohner",
+    "residentsEmpty": "Noch keine Bewohner."
   }
 }

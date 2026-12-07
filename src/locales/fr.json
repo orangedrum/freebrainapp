@@ -1636,5 +1636,19 @@
     "clearCacheTitle": "Effacer Tous les Caches & Recharger",
     "clearCacheDesc": "Efface localStorage, service workers et cache du navigateur. L'app se rechargera immédiatement.",
     "clearCacheButton": "Effacer & Recharger"
+  },
+  "proOrg": {
+    "title": "Créez votre organisation",
+    "subtitle": "FreeBrain Pro commence par votre établissement.",
+    "nameLabel": "Nom de l'établissement",
+    "namePlaceholder": "ex. Résidence Soleil Levant",
+    "submit": "Créer l'organisation",
+    "errorPrefix": "Impossible de créer l'organisation :"
+  },
+  "proDash": {
+    "noOrg": "Vous n'avez pas encore d'organisation.",
+    "createCta": "Créer une organisation",
+    "residentsTitle": "Résidents",
+    "residentsEmpty": "Pas encore de résidents."
   }
 }

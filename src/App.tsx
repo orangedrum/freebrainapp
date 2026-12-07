@@ -16,6 +16,8 @@ import BrainLoverUpdates from "./pages/BrainLoverUpdates";
 import BrainLoverProDashboard from "./pages/BrainLoverProDashboard";
 import RoleTesting from "./pages/RoleTesting";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import { OrgCreation } from "./features/pro/org/OrgCreation";
+import { ProDashboard } from "./features/pro/dashboard/ProDashboard";
 import JoinTeam from "./pages/JoinTeam";
 import NotFound from "./pages/NotFound";
 import { useEffect } from "react";
@@ -117,6 +119,24 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <BrainLoverProDashboard />
+              </ProtectedRoute>
+            }
+          />
+          {/* FreeBrain Pro (B2B) — nests under /pro/account so the legacy
+              BrainLover Pro dashboard at /pro keeps working untouched. */}
+          <Route
+            path="/pro/account"
+            element={
+              <ProtectedRoute>
+                <ProDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pro/account/setup"
+            element={
+              <ProtectedRoute>
+                <OrgCreation />
               </ProtectedRoute>
             }
           />

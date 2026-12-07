@@ -1,0 +1,146 @@
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Building2, ArrowRight, Loader2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/lib/supabase";
+import { upsertUserRole } from "@/lib/userRole";
+import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
+
+/** Matches the CHECK constraint on org_memberships.role (migration 56). */
+const DIRECTOR_ROLE = "brainlover_pro_director";
+const MAX_NAME_LENGTH = 80;
+
+/**
+ * Org creation — the first screen of FreeBrain Pro onboarding.
+ *
+ * One submit writes, in order:
+ *   1. `organizations`          (RLS requires created_by = auth.uid())
+ *   2. `org_memberships`        director row — scopes all Pro data via org_id
+ *   3. `user_roles`             app-wide role signal (docs/ROLES.md §1), so
+ *                               ProGuard and the Pro nav actually activate
+ *
+ * Failure handling is deliberate:
+ *   - membership fails → the org row is deleted, so a retry can never leave
+ *     an orphan org or a duplicate (the test criterion is exactly ONE row)
+ *   - role fails → error shown, and the retry takes the "org already exists"
+ *     path, which re-attempts the role write before redirecting (self-healing)
+ *
+ * Not gated by ProGuard: a first-time director has no Pro role yet — that
+ * role is created here. Gating activates with the dashboard in step 2.4.
+ */
+export function OrgCreation() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { org, isLoading: isResolvingOrg } = useCurrentOrg();
+
+  const [facilityName, setFacilityName] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const trimmedName = facilityName.trim();
+  const canSubmit = !!user && !!trimmedName && !isSubmitting && !isResolvingOrg;
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSubmit || !user) return;
+
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      // Already have an org? Never create a second — repair the role and move on.
+      if (org) {
+        await upsertUserRole(user.id, DIRECTOR_ROLE);
+        navigate("/pro/account");
+        return;
+      }
+
+      const { data: createdOrg, error: orgError } = await (supabase
+        .from("organizations") as any)
+        .insert({ name: trimmedName, created_by: user.id })
+        .select("id")
+        .single();
+      if (orgError) throw new Error(orgError.message);
+
+      const { error: membershipError } = await (supabase
+        .from("org_memberships") as any)
+        .insert({
+          org_id: createdOrg.id,
+          user_id: user.id,
+          role: DIRECTOR_ROLE,
+          status: "active",
+        });
+      if (membershipError) {
+        await (supabase.from("organizations") as any).delete().eq("id", createdOrg.id);
+        throw new Error(membershipError.message);
+      }
+
+      await upsertUserRole(user.id, DIRECTOR_ROLE);
+      navigate("/pro/account");
+    } catch (err) {
+      setErrorMessage((err as Error).message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-lg space-y-6 pb-20">
+      <div className="flex items-center gap-3">
+        <Building2 className="h-8 w-8 text-primary" />
+        <div>
+          <h1 className="text-3xl font-heading font-bold">
+            {t("proOrg.title", "Create your organization")}
+          </h1>
+          <p className="text-muted-foreground">
+            {t("proOrg.subtitle", "FreeBrain Pro starts with your facility.")}
+          </p>
+        </div>
+      </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="facility-name">{t("proOrg.nameLabel", "Facility name")}</Label>
+              <Input
+                id="facility-name"
+                value={facilityName}
+                onChange={(event) => setFacilityName(event.target.value)}
+                placeholder={t("proOrg.namePlaceholder", "e.g. Sunrise Care Home")}
+                maxLength={MAX_NAME_LENGTH}
+                autoComplete="organization"
+                disabled={isSubmitting}
+                aria-describedby={errorMessage ? "org-create-error" : undefined}
+              />
+            </div>
+
+            {errorMessage && (
+              <p
+                id="org-create-error"
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {t("proOrg.errorPrefix", "Could not create organization:")} {errorMessage}
+              </p>
+            )}
+
+            <Button type="submit" disabled={!canSubmit} className="w-full gap-2">
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowRight className="h-4 w-4" />
+              )}
+              {t("proOrg.submit", "Create organization")}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

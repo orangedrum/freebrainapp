@@ -1634,5 +1634,19 @@
     "clearCacheTitle": "Clear All Caches & Reload",
     "clearCacheDesc": "Wipes localStorage, service workers, and browser cache. The app will hard-reload immediately. Use this to force all users onto the latest version.",
     "clearCacheButton": "Clear & Reload"
+  },
+  "proOrg": {
+    "title": "Create your organization",
+    "subtitle": "FreeBrain Pro starts with your facility.",
+    "nameLabel": "Facility name",
+    "namePlaceholder": "e.g. Sunrise Care Home",
+    "submit": "Create organization",
+    "errorPrefix": "Could not create organization:"
+  },
+  "proDash": {
+    "noOrg": "You don't have an organization yet.",
+    "createCta": "Create organization",
+    "residentsTitle": "Residents",
+    "residentsEmpty": "No residents yet."
   }
 }
