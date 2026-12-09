@@ -15,13 +15,19 @@ import { supabase } from "@/lib/supabase";
  * self-service flows. Setting a role on someone ELSE needs an elevated path
  * (invite RPC / service role) — not this helper.
  *
+ * NEVER downgrades `admin`. The `admin` role is referenced by ~25 RLS
+ * policies (playlists, virtual sessions) that grant write access — silently
+ * overwriting it with a Pro role would break admin capabilities while the UI
+ * still looked fine. Admins pass ProGuard via `isAdmin` anyway, so skipping
+ * the write costs nothing.
+ *
  * Mirrors the upsert shape already used by onboarding (check-then-insert),
  * extracted here so Pro flows share one implementation instead of copying it.
  */
 export async function upsertUserRole(userId: string, role: string): Promise<void> {
   const { data: existing, error: readError } = await (supabase
     .from("user_roles") as any)
-    .select("id")
+    .select("id, role")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -30,6 +36,15 @@ export async function upsertUserRole(userId: string, role: string): Promise<void
   }
 
   if (existing) {
+    if (existing.role === "admin" && role !== "admin") {
+      console.warn(
+        `[FB-DEBUG] upsertUserRole: keeping existing 'admin' role for ${userId} (requested '${role}')`
+      );
+      return;
+    }
+    if (existing.role === role) {
+      return;
+    }
     const { error } = await (supabase.from("user_roles") as any)
       .update({ role })
       .eq("user_id", userId);

@@ -9,11 +9,16 @@ export interface CurrentOrg {
   role: string;
 }
 
-/** PostgREST returns the many-to-one embed as an object, not an array. */
+/** One membership row (org_id + role) as returned by org_memberships. */
 interface MembershipRow {
   org_id: string;
   role: string;
-  organizations: { id: string; name: string } | null;
+}
+
+/** The org row needed for display. */
+interface OrgRow {
+  id: string;
+  name: string;
 }
 
 /**
@@ -22,6 +27,12 @@ interface MembershipRow {
  * Single read point for "which org am I in?" — used by org creation (to make
  * creation idempotent) and by every Pro screen that needs `org_id` for RLS:
  * dashboard, faculty invite, residents, proxy check-in.
+ *
+ * Deliberately TWO plain queries instead of one PostgREST embed
+ * (`organizations ( id, name )`): the dev-bypass mock client has no join
+ * support, so an embed silently returns rows without the nested object and
+ * every Pro screen would read "no org" forever (bug seen in step 2.1 testing).
+ * Plain selects run identically on both clients.
  *
  * RLS: members read their own membership row; members read their org row
  * (migrations 55/56) — no elevated privileges involved.
@@ -41,28 +52,44 @@ export function useCurrentOrg() {
 
     setIsLoading(true);
     try {
-      const { data, error } = await (supabase
+      const { data: membership, error: membershipError } = await (supabase
         .from("org_memberships")
-        .select("org_id, role, organizations ( id, name )")
+        .select("org_id, role")
         .eq("user_id", userId)
         .eq("status", "active")
         .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle()) as { data: MembershipRow | null; error: { message: string } | null };
 
-      if (error) {
-        console.warn("[FB-DEBUG] useCurrentOrg fetch failed:", error.message);
+      if (membershipError) {
+        console.warn("[FB-DEBUG] useCurrentOrg membership read failed:", membershipError.message);
         setOrg(null);
         return;
       }
 
-      const embedded = data?.organizations;
-      if (!data || !embedded) {
+      if (!membership) {
         setOrg(null);
         return;
       }
 
-      setOrg({ id: embedded.id, name: embedded.name, role: data.role });
+      const { data: orgRow, error: orgError } = await (supabase
+        .from("organizations")
+        .select("id, name")
+        .eq("id", membership.org_id)
+        .maybeSingle()) as { data: OrgRow | null; error: { message: string } | null };
+
+      if (orgError) {
+        console.warn("[FB-DEBUG] useCurrentOrg org read failed:", orgError.message);
+        setOrg(null);
+        return;
+      }
+
+      if (!orgRow) {
+        setOrg(null);
+        return;
+      }
+
+      setOrg({ id: orgRow.id, name: orgRow.name, role: membership.role });
     } finally {
       setIsLoading(false);
     }
