@@ -14,8 +14,8 @@ import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
  * Step 2.4 adds the residents list + statuses and the org points summary,
  * reusing `daily_checkins` / `managed_checkins` — no data logic here yet.
  *
- * Gated by ProtectedRoute today; ProGuard (role + subscription) switches on
- * in 2.4 once role propagation is verified end-to-end in the 2.7 walkthrough.
+ * Gated by ProGuard (a `b2b_*` role, or Platform Admin) — see App.tsx.
+ * Subscription-status gating activates in Phase 4 (billing wiring).
  */
 export function ProDashboard() {
   const { t } = useTranslation();
@@ -37,19 +37,21 @@ export function ProDashboard() {
             <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
+        <LegacyProLink />
       </div>
     );
   }
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-heading font-bold">{org.name}</h1>
           <Badge variant="secondary" className="mt-1">
             {t(`roles.${org.role}`, org.role)}
           </Badge>
         </div>
+        <LegacyProLink />
       </div>
 
       <Card>
@@ -66,5 +68,22 @@ export function ProDashboard() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Bridge back to the legacy BrainLover Pro dashboard at `/pro` (roster,
+ * facility overview, sub-accounts). Role `pro` now lands on `/pro/account`,
+ * so without this link those screens would only be reachable by URL.
+ */
+function LegacyProLink() {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to="/pro"
+      className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+    >
+      {t("proDash.legacyLink", "Go to Pro dashboard")}
+    </Link>
   );
 }

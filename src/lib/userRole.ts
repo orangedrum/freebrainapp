@@ -1,5 +1,11 @@
 import { supabase } from "@/lib/supabase";
 
+/** One `user_roles` row (unique on `user_id + role`, NOT on `user_id`). */
+interface UserRoleRow {
+  id: string;
+  role: string;
+}
+
 /**
  * user_roles — the single global role signal for a user (docs/ROLES.md §1).
  *
@@ -9,6 +15,13 @@ import { supabase } from "@/lib/supabase";
  * A Pro director therefore has the role in both places:
  *   user_roles       → "this person is a Pro director" (app-wide)
  *   org_memberships  → "…of THIS org" (data scoping / RLS)
+ *
+ * IMPORTANT — this table is unique on `(user_id, role)` (migrations 07/21/45
+ * all `ON CONFLICT (user_id, role)`), so ONE account can hold SEVERAL rows.
+ * The admin test account is both `admin` and `freebrainer`. Every read here
+ * must therefore take the whole array — a `.maybeSingle()` used to throw
+ * `JSON object requested, multiple (or no) rows returned`, which bricked Pro
+ * org creation (and onboarding) for any multi-role account.
  *
  * RLS: migration 47 lets an authenticated user insert/update only their own
  * row (`auth.uid() = user_id`), so callers must pass their own user id for
@@ -21,33 +34,39 @@ import { supabase } from "@/lib/supabase";
  * still looked fine. Admins pass ProGuard via `isAdmin` anyway, so skipping
  * the write costs nothing.
  *
- * Mirrors the upsert shape already used by onboarding (check-then-insert),
- * extracted here so Pro flows share one implementation instead of copying it.
+ * Single implementation of the check-then-insert/update shape — Pro flows and
+ * onboarding both call this instead of re-implementing it.
  */
 export async function upsertUserRole(userId: string, role: string): Promise<void> {
-  const { data: existing, error: readError } = await (supabase
+  const { data, error: readError } = await (supabase
     .from("user_roles") as any)
     .select("id, role")
-    .eq("user_id", userId)
-    .maybeSingle();
+    .eq("user_id", userId);
 
   if (readError) {
     throw new Error(`Role check failed: ${readError.message}`);
   }
 
-  if (existing) {
-    if (existing.role === "admin" && role !== "admin") {
-      console.warn(
-        `[FB-DEBUG] upsertUserRole: keeping existing 'admin' role for ${userId} (requested '${role}')`
-      );
-      return;
-    }
-    if (existing.role === role) {
-      return;
-    }
+  const existing: UserRoleRow[] = Array.isArray(data) ? data : [];
+
+  if (role !== "admin" && existing.some((row) => row.role === "admin")) {
+    console.warn(
+      `[FB-DEBUG] upsertUserRole: keeping existing 'admin' role for ${userId} (requested '${role}')`
+    );
+    return;
+  }
+
+  if (existing.some((row) => row.role === role)) {
+    return;
+  }
+
+  if (existing.length > 0) {
+    // Scope by `id`, not just `user_id`: an account can hold several rows and
+    // writing the same role into all of them would violate (user_id, role).
     const { error } = await (supabase.from("user_roles") as any)
       .update({ role })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("id", existing[0].id);
     if (error) throw new Error(`Role update failed: ${error.message}`);
     return;
   }

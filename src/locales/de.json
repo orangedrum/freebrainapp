@@ -1,29 +1,4 @@
 {
-  "adminAccounts": {
-    "title": "Testkonten",
-    "subtitle": "Die Konten, mit denen jede Rolle in der App getestet wird.",
-    "roles": {
-      "admin": "Admin",
-      "freebrainer": "FreeBrainer",
-      "caregiver": "Pflegeperson"
-    },
-    "onboardingCompleted": "Onboarding abgeschlossen",
-    "onboardingPending": "Onboarding ausstehend",
-    "onboardingUnknown": "Onboarding-Status unbekannt",
-    "relationships": "Verbindungen",
-    "noRelationship": "Kein FreeBrainer verknüpft",
-    "noLoginHint": "(ohne Login)",
-    "snapshotNote": "Statischer Schnappschuss (Sep 2026). Zum Aktualisieren die SQL-Abfragen in docs/test-accounts.md erneut ausführen.",
-    "org": "Organisation",
-    "hubLabel": "Primärer FreeBrainer",
-    "connectedCaregivers": "Verknüpfte Pflegepersonen",
-    "linkedTo": "Verknüpft mit",
-    "manages": "Verwaltet",
-    "managedFreebrainer": "Verwalteter FreeBrainer",
-    "legendLinked": "Grüne Linie — eine Pflegeperson, die mit diesem FreeBrainer verknüpft ist",
-    "legendManaged": "Blaue Linie — eine Pflegeperson, die dieses Unterkonto verwaltet",
-    "adminNote": "Haupt-Admin-Konto — auch als FreeBrainer registriert. Andere Rollen über das Entwickler-Menü auswählen."
-  },
   "loader": {
     "brainFact": "Tägliche Gehirn-Fakten"
   },
@@ -111,9 +86,9 @@
     "community": "Community",
     "profile": "Ich",
     "caregiver": "BrainLover Portal",
-    "pro": "Pro Dashboard",
+    "pro": "Professionelles Dashboard",
     "wall": "Wand",
-    "adminDashboard": "Admin",
+    "adminDashboard": "Plattform-Administrator",
     "roleTesting": "Rollen-Testing"
   },
   "alerts": {
@@ -427,6 +402,7 @@
     "dictate": "Diktieren",
     "listening": "Zuhören…",
     "speechUnsupported": "Spracheingabe wird in diesem Browser nicht unterstützt.",
+    "switchRole": "Dev: Rollen-Vorschau",
     "buildStamp": "Build {{id}}"
   },
   "playlistManager": {
@@ -1526,12 +1502,13 @@
   },
   "roles": {
     "user": "Benutzer",
+    "admin": "Plattform-Administrator",
     "freebrainer": "FreeBrainer",
     "brainlover": "BrainLover",
-    "pro": "Pro",
-    "brainlover_pro_director": "Pro-Direktor",
-    "brainlover_pro_faculty": "Pro-Mitglied",
-    "freebrain_trainer": "Trainer",
+    "pro": "Professioneller Betreuer",
+    "b2b_director": "B2B-Direktor",
+    "b2b_faculty": "B2B-Mitglied",
+    "b2b_trainer": "B2B-Trainer",
     "managed_freebrainer": "Managed FreeBrainer"
   },
   "inviteBLChoice": {
@@ -1603,7 +1580,7 @@
     "dismiss": "Verstanden"
   },
   "adminDash": {
-    "title": "Admin",
+    "title": "Platform Admin",
     "subtitle": "Statistiken, Benutzer, Organisationen und Inhalte.",
     "refresh": "Aktualisieren",
     "errorPrefix": "Statistik konnte nicht geladen werden:",
@@ -1621,7 +1598,7 @@
     "colCreated": "Beigetreten",
     "orgsTitle": "Organisationen",
     "noOrgs": "Noch keine Organisationen.",
-    "notAuthorized": "Admin-Zugriff erforderlich."
+    "notAuthorized": "Zugriff als Plattform-Administrator erforderlich."
   },
   "brainAvatar": {
     "awake": "Waches Gehirn-Avatar",
@@ -1629,8 +1606,8 @@
   },
   "roleTesting": {
     "title": "Rollen-Testing",
-    "subtitle": "Testkonten, Rollenwechsel und Debug-Tools.",
-    "notAuthorized": "Admin-Zugriff erforderlich.",
+    "subtitle": "Rollen-Vorschau und Debug-Tools.",
+    "notAuthorized": "Zugriff als Plattform-Administrator erforderlich.",
     "resetCheckinTitle": "Check-in zurücksetzen",
     "resetCheckinDesc": "Lösche den heutigen Check-in, damit du den täglichen Ablauf erneut durchlaufen kannst.",
     "clearCacheTitle": "Alle Caches löschen & neu laden",
@@ -1649,6 +1626,7 @@
     "noOrg": "Sie haben noch keine Organisation.",
     "createCta": "Organisation erstellen",
     "residentsTitle": "Bewohner",
-    "residentsEmpty": "Noch keine Bewohner."
+    "residentsEmpty": "Noch keine Bewohner.",
+    "legacyLink": "Zum Pro-Dashboard"
   }
 }

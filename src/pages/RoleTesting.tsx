@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { FlaskConical, RotateCcw, Activity, Trash2 } from "lucide-react";
 import { SessionTestPanel } from "@/features/profile/SessionTestPanel";
 import { useAuth } from "@/contexts/AuthContext";
-import { TestAccountsPanel } from "@/features/admin/TestAccountsPanel";
 import {
   useRoleTestingTools,
   clearAllCachesAndReload,
@@ -46,9 +45,6 @@ export default function RoleTesting() {
           </p>
         </div>
       </div>
-
-      {/* Test Accounts */}
-      <TestAccountsPanel />
 
       {/* Reset Check-in */}
       <Card className="border-primary/30">

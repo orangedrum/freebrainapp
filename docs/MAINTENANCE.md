@@ -250,8 +250,64 @@ checkin-nudge proven earlier the same way.
 - Deleting `auth.users` orphans `public.*` rows (profiles, roles, links,
   invites) and poisons invite/check-in recovery lookups. Always clean with
   the full-ordered DO-block script (public tables first, `auth.users` last;
-  `spared` array for keeper aliases). See `docs/test-accounts.md` for the
-  alias conventions.
+  `spared` array for keeper aliases).
+
+- **Account inventory + SQL lookups** (formerly `docs/test-accounts.md`,
+  deleted 2026-12-11 — a typed snapshot of a live DB drifts within a week).
+  Run both in the Supabase **SQL Editor**:
+
+  Query 1 — accounts and their roles:
+
+  ```sql
+  SELECT
+    au.email,
+    COALESCE(ur.role, 'no role') AS role,
+    p.display_name,
+    p.onboarding_completed
+  FROM auth.users au
+  LEFT JOIN public.user_roles ur ON ur.user_id = au.id
+  LEFT JOIN public.profiles   p  ON p.user_id  = au.id
+  WHERE au.email ILIKE 'jeankaluza%'
+  ORDER BY au.email;
+  ```
+
+  Query 2 — relationships (BrainLover links + hosted residents):
+
+  ```sql
+  SELECT
+    'brainlover link' AS link_type,
+    bl.email  AS user_email,
+    bl_name.display_name AS user_name,
+    fb.email    AS linked_email,
+    fb_name.display_name   AS linked_name,
+    cl.status        AS status
+  FROM public.caregiver_links cl
+  LEFT JOIN auth.users bl       ON bl.id = cl.caregiver_id
+  LEFT JOIN public.profiles bl_name ON bl_name.user_id = cl.caregiver_id
+  LEFT JOIN auth.users fb         ON fb.id   = cl.patient_id
+  LEFT JOIN public.profiles fb_name   ON fb_name.user_id = cl.patient_id
+  WHERE bl.email ILIKE 'jeankaluza%'
+     OR fb.email   ILIKE 'jeankaluza%'
+
+  UNION ALL
+
+  SELECT
+    'managed freebrainer' AS link_type,
+    manager.email  AS user_email,
+    manager_name.display_name AS user_name,
+    NULL           AS linked_email,
+    mf.display_name AS linked_name,
+    'managed'      AS status
+  FROM public.managed_freebrainers mf
+  LEFT JOIN auth.users manager       ON manager.id = mf.managed_by
+  LEFT JOIN public.profiles manager_name ON manager_name.user_id = mf.managed_by
+  WHERE manager.email ILIKE 'jeankaluza%'
+  ORDER BY user_email;
+  ```
+
+- **Role coverage:** there is no static test-account panel anymore. The
+  target design for a real role × permissions × data × onboarding harness
+  lives in `docs/QA_ROLE_COVERAGE.md`. Build from that, not from a snapshot.
 
 ## Preview deployments (Vercel)
 

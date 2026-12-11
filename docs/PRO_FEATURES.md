@@ -29,8 +29,8 @@
 **User story:** A facility director signs up, creates an org, adds faculty seats, and adds managed FreeBrainers (residents).
 
 **Data flow:**
-1. Director signs up → `organizations` row created + `org_memberships` row (role=`brainlover_pro_director`).
-2. Director adds faculty → invite → faculty accepts → `org_memberships` row (role=`brainlover_pro_faculty`).
+1. Director signs up → `organizations` row created + `org_memberships` row (role=`b2b_director`).
+2. Director adds faculty → invite → faculty accepts → `org_memberships` row (role=`b2b_faculty`).
 3. Director/faculty adds managed FreeBrainer → `managed_freebrainers` row with `org_id`.
 4. Faculty proxy-checks-in resident → `managed_checkins` row with `checked_by` + `org_id`.
 

@@ -1,29 +1,4 @@
 {
-  "adminAccounts": {
-    "title": "Comptes de test",
-    "subtitle": "Les comptes utilisés pour tester chaque rôle dans l'application.",
-    "roles": {
-      "admin": "Administrateur",
-      "freebrainer": "FreeBrainer",
-      "caregiver": "Aidant"
-    },
-    "onboardingCompleted": "Onboarding terminé",
-    "onboardingPending": "Onboarding en attente",
-    "onboardingUnknown": "Statut d'onboarding inconnu",
-    "relationships": "Relations",
-    "noRelationship": "Aucun FreeBrainer lié",
-    "noLoginHint": "(sans connexion)",
-    "snapshotNote": "Instantané statique (sept. 2026). Pour l'actualiser, relancez les requêtes SQL de docs/test-accounts.md.",
-    "org": "Organisation",
-    "hubLabel": "FreeBrainer principal",
-    "connectedCaregivers": "Aidants liés",
-    "linkedTo": "Lié à",
-    "manages": "Gère",
-    "managedFreebrainer": "FreeBrainer géré",
-    "legendLinked": "Ligne verte — un aidant lié à ce FreeBrainer",
-    "legendManaged": "Ligne bleue — un aidant qui gère ce sous-compte",
-    "adminNote": "Compte administrateur principal — également enregistré comme FreeBrainer. Utilisez le menu Dev pour changer de rôle."
-  },
   "loader": {
     "brainFact": "Fait Cérébral du Jour"
   },
@@ -112,8 +87,8 @@
     "community": "Mur",
     "profile": "Moi",
     "caregiver": "Portail BrainLover",
-    "pro": "Tableau de bord Pro",
-    "adminDashboard": "Admin",
+    "pro": "Tableau de bord professionnel",
+    "adminDashboard": "Administrateur de la plateforme",
     "roleTesting": "Test des rôles"
   },
   "alerts": {
@@ -427,6 +402,7 @@
     "dictate": "Dicter",
     "listening": "Écoute…",
     "speechUnsupported": "La saisie vocale n'est pas prise en charge sur ce navigateur.",
+    "switchRole": "Dev : Aperçu du rôle",
     "buildStamp": "Build {{id}}"
   },
   "playlistManager": {
@@ -1526,12 +1502,13 @@
   },
   "roles": {
     "user": "Utilisateur",
+    "admin": "Administrateur de la plateforme",
     "freebrainer": "FreeBrainer",
     "brainlover": "BrainLover",
-    "pro": "Pro",
-    "brainlover_pro_director": "Directeur Pro",
-    "brainlover_pro_faculty": "Membre Pro",
-    "freebrain_trainer": "Entraîneur",
+    "pro": "Aidant professionnel",
+    "b2b_director": "Directeur B2B",
+    "b2b_faculty": "Membre B2B",
+    "b2b_trainer": "Entraîneur B2B",
     "managed_freebrainer": "FreeBrainer géré"
   },
   "inviteBLChoice": {
@@ -1603,7 +1580,7 @@
     "dismiss": "Compris"
   },
   "adminDash": {
-    "title": "Admin",
+    "title": "Platform Admin",
     "subtitle": "Statistiques, utilisateurs, organisations et contenus.",
     "refresh": "Actualiser",
     "errorPrefix": "Échec du chargement des statistiques :",
@@ -1621,7 +1598,7 @@
     "colCreated": "Inscrit le",
     "orgsTitle": "Organisations",
     "noOrgs": "Pas encore d'organisations.",
-    "notAuthorized": "Accès administrateur requis."
+    "notAuthorized": "Accès administrateur de la plateforme requis."
   },
   "brainAvatar": {
     "awake": "Avatar de cerveau éveillé",
@@ -1629,8 +1606,8 @@
   },
   "roleTesting": {
     "title": "Test des rôles",
-    "subtitle": "Comptes de test, changement de rôle et outils de débogage.",
-    "notAuthorized": "Accès administrateur requis.",
+    "subtitle": "Aperçu des rôles et outils de débogage.",
+    "notAuthorized": "Accès administrateur de la plateforme requis.",
     "resetCheckinTitle": "Réinitialiser le check-in",
     "resetCheckinDesc": "Effacez le check-in du jour pour refaire tout le parcours quotidien.",
     "clearCacheTitle": "Effacer Tous les Caches & Recharger",
@@ -1649,6 +1626,7 @@
     "noOrg": "Vous n'avez pas encore d'organisation.",
     "createCta": "Créer une organisation",
     "residentsTitle": "Résidents",
-    "residentsEmpty": "Pas encore de résidents."
+    "residentsEmpty": "Pas encore de résidents.",
+    "legacyLink": "Aller au tableau de bord Pro"
   }
 }

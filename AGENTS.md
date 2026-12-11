@@ -52,7 +52,7 @@
 
 ### Trace Before Touching (Critical)
 - **Before making any change, trace the actual code path a REAL user hits** — not the dev-bypass/admin preview path.
-- The admin "Dev: Switch Role" preview and a real authenticated user can execute different code paths (dev-bypass uses localStorage mocks, real users query Supabase). Always verify which path the bug is on before editing.
+- The admin "Dev: Preview Role" preview and a real authenticated user can execute different code paths (dev-bypass uses localStorage mocks, real users query Supabase). Always verify which path the bug is on before editing.
 - If you fix something on the dev-bypass path but not the real Supabase path (or vice versa), the fix is incomplete. Both paths must be fixed together.
 - When a user reports "it works in preview but not in production," the bug is almost always a dev-bypass vs real-user path divergence.
 
@@ -332,7 +332,7 @@ If an invite is expired or invalid:
 - RLS policies must account for:
   - Users reading their own data (`user_id = auth.uid()`)
   - BrainLovers reading their managed FreeBrainers' data (via `caregiver_links` or `managed_freebrainers` join)
-  - Admins having full access (via `user_roles` table or email fallback)
+  - Admins having full access — via `user_roles.role = 'admin'` **and** the `isAdmin` email gate. These are two different checks (ROLES.md §6); keep both in sync when touching either.
 
 ---
 
@@ -427,7 +427,7 @@ This applies to:
 
 1. **Pro code lives only in `src/features/pro/`.** No import from `src/features/pro/` into `src/features/freebrainer/`, `src/features/brainlover/`, `src/features/checkin/`, or `src/features/onboarding/`. Enforced by `scripts/check-architecture.js`.
 2. **Free-tier code path must remain untouched.** Pro changes may not modify free-tier behavior. If a shared helper needs a change, it goes in `src/lib/` and both tiers import it — never a `if (isPro)` branch inside free-tier code (this is the "One Code Path" principle from Section 1 applied to tiers).
-3. **All Pro features gated by `role` + `PRO_FEATURES` flag.** `role` comes from `user_roles` (`brainlover_pro_director` | `brainlover_pro_faculty` | `freebrain_trainer`). Flags live in `src/lib/featureFlags.ts`, env-driven, **OFF by default**.
+3. **All Pro features gated by `role` + `PRO_FEATURES` flag.** `role` comes from `user_roles` (`b2b_director` | `b2b_faculty` | `b2b_trainer`) — identifiers renamed from `brainlover_pro_*` / `freebrain_trainer` by migrations 63a/63b. Flags live in `src/lib/featureFlags.ts`, env-driven, **OFF by default**.
 4. **New Pro tables use `org_id` + RLS.** Every Pro table has `org_id` and RLS policies scoped to org membership. Never a `USING (true)` policy on Pro tables (note: legacy `managed_checkins` and `caregiver_links` use `USING (true)` — do not copy that pattern into new tables).
 5. **Credits ledger is append-only.** Balance = SUM of ledger rows. Never `UPDATE` a ledger row's `amount`. New earnings = `INSERT`. (Mirrors source repo's `add_credits` RPC but as an append-only ledger for auditability.)
 6. **Stripe only in Pro.** No Stripe import outside `src/features/pro/stripe/` and its Supabase Edge Function. Free tier has zero Stripe code. One Stripe account per legal entity.
@@ -436,3 +436,20 @@ This applies to:
 9. **Terminology is fixed.** Use `managed_freebrainer` (not "hosted", "sub-account", "resident", "patient") in code and docs. Reference `docs/ROLES.md` §Terminology.
 10. **Source-repo code is copied, adapted, never moved.** `product-shift-site` stays intact as read-only reference. Adapt: auth → `useAuth()`, styling → HSL tokens, Supabase client → `@/lib/supabase`, canonical URL → `getOtpRedirectUrl()` / `isProdHost()` patterns.
 11. **Reasoning is documented.** Every Pro rule above has a "Reasoning" note. When a future question arises ("why two repos? why append-only?"), the answer lives here — do not re-litigate without new information.
+
+---
+
+## 14. Roles, Labels & Authority (Added 2026-12-11)
+
+> **Canonical reference is `docs/ROLES.md`.** This section is the rule set; ROLES.md is the full table. If they disagree, ROLES.md is stale — fix it in the same change.
+
+### Rules
+
+1. **Every role in the DB appears in ROLES.md.** Adding a role means: ROLES.md + all 5 locale files (`roles.*`) + `getRoleLocaleKey()` in one change. A missing locale key renders the raw key to the user.
+2. **Never write a retired role value.** `caregiver`, `user`, `brainlover_pro_*`, `freebrain_trainer` are retired (migrations 63a/63b). Read them only as aliases.
+3. **Role ≠ role tag.** `caregiver_type`, `management_mode`, `age_verified`, `child_birth_year` are attributes. They never grant access and never go in `user_roles`. See ROLES.md §1 "Role tags".
+4. **Label discipline.** "Pro" alone is ambiguous (product name vs. `pro` role vs. `b2b_*`). Use **Platform Admin**, **Professional Caregiver**, **B2B Director / Faculty / Trainer** in all user-facing strings.
+5. **The QA layer is not authority.** `dev_role_override` ("Dev: Preview Role") and `dev_bypass_auth` change what an admin *sees*, never what they *hold*, and never write to the database. They are not roles and must not be added to ROLES.md's role tables. The preview is **visual only** — it does not exercise real data, permissions, or onboarding. The target for a real role-coverage harness is `docs/QA_ROLE_COVERAGE.md`; build from that spec, never from a hardcoded account snapshot.
+6. **`user_roles` is multi-row.** Unique on `(user_id, role)`, not `user_id`. Reads must select an array — never `.maybeSingle()`. `upsertUserRole()` in `src/lib/userRole.ts` is the only writer.
+7. **`user_roles.role` is a PostgreSQL enum (`user_role`), not text.** Adding a role value needs `ALTER TYPE public.user_role ADD VALUE` **run as its own query** first — Postgres refuses to add and use a value in the same transaction, and the SQL Editor runs a whole script as one transaction. To match an enum column against a label that is not in the enum, compare `role::text = '...'`, never `role IN ('...')` (that casts and fails with `22P02`).
+8. **Two admin checks exist on purpose.** `isAdmin` (email) gates the pages; `user_roles.role = 'admin'` authorizes RLS and the `admin-stats` Edge Function. The fork is accepted — see ROLES.md §6. Do not collapse one into the other without re-opening that decision.

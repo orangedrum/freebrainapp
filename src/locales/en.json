@@ -1,29 +1,4 @@
 {
-  "adminAccounts": {
-    "title": "Test Accounts",
-    "subtitle": "The accounts used to test each role in the app.",
-    "roles": {
-      "admin": "Admin",
-      "freebrainer": "FreeBrainer",
-      "caregiver": "Caregiver"
-    },
-    "onboardingCompleted": "Onboarding completed",
-    "onboardingPending": "Onboarding pending",
-    "onboardingUnknown": "Onboarding status unknown",
-    "relationships": "Relationships",
-    "noRelationship": "No FreeBrainer linked",
-    "noLoginHint": "(no login)",
-    "snapshotNote": "Static snapshot (Sep 2026). To refresh, re-run the SQL queries in docs/test-accounts.md.",
-    "org": "Organization",
-    "hubLabel": "Primary FreeBrainer",
-    "connectedCaregivers": "Linked caregivers",
-    "linkedTo": "Linked to",
-    "manages": "Manages",
-    "managedFreebrainer": "Managed FreeBrainer",
-    "legendLinked": "Green line — a caregiver linked to this FreeBrainer",
-    "legendManaged": "Blue line — a caregiver managing this sub-account",
-    "adminNote": "Main admin account — also registered as a FreeBrainer. Use the Dev menu to switch into any role."
-  },
   "loader": {
     "brainFact": "Daily Brain Fact"
   },
@@ -225,16 +200,18 @@
     "dictate": "Dictate",
     "listening": "Listening…",
     "speechUnsupported": "Voice input isn't supported on this browser.",
+    "switchRole": "Dev: Preview Role",
     "buildStamp": "Build {{id}}"
   },
   "roles": {
     "user": "User",
+    "admin": "Platform Admin",
     "freebrainer": "FreeBrainer",
     "brainlover": "BrainLover",
-    "pro": "Pro",
-    "brainlover_pro_director": "Pro Director",
-    "brainlover_pro_faculty": "Pro Faculty",
-    "freebrain_trainer": "Trainer",
+    "pro": "Professional Caregiver",
+    "b2b_director": "B2B Director",
+    "b2b_faculty": "B2B Faculty",
+    "b2b_trainer": "B2B Trainer",
     "managed_freebrainer": "Managed FreeBrainer"
   },
   "nav": {
@@ -244,8 +221,8 @@
     "community": "Wall",
     "profile": "Me",
     "caregiver": "BrainLover Portal",
-    "pro": "Pro Dashboard",
-    "adminDashboard": "Admin",
+    "pro": "Professional Dashboard",
+    "adminDashboard": "Platform Admin",
     "roleTesting": "Role Testing"
   },
   "onboarding": {
@@ -1601,7 +1578,7 @@
     "dismiss": "Got it"
   },
   "adminDash": {
-    "title": "Admin",
+    "title": "Platform Admin",
     "subtitle": "Stats, users, organizations, and content.",
     "refresh": "Refresh",
     "errorPrefix": "Failed to load stats:",
@@ -1619,7 +1596,7 @@
     "colCreated": "Joined",
     "orgsTitle": "Organizations",
     "noOrgs": "No organizations yet.",
-    "notAuthorized": "Admin access required."
+    "notAuthorized": "Platform Admin access required."
   },
   "brainAvatar": {
     "awake": "Awake brain avatar",
@@ -1627,8 +1604,8 @@
   },
   "roleTesting": {
     "title": "Role Testing",
-    "subtitle": "Test accounts, role switching, and debug tools.",
-    "notAuthorized": "Admin access required.",
+    "subtitle": "Role preview and debug tools.",
+    "notAuthorized": "Platform Admin access required.",
     "resetCheckinTitle": "Reset Check-in",
     "resetCheckinDesc": "Clear today's check-in so you can run the full daily flow again.",
     "clearCacheTitle": "Clear All Caches & Reload",
@@ -1647,6 +1624,7 @@
     "noOrg": "You don't have an organization yet.",
     "createCta": "Create organization",
     "residentsTitle": "Residents",
-    "residentsEmpty": "No residents yet."
+    "residentsEmpty": "No residents yet.",
+    "legacyLink": "Go to Pro dashboard"
   }
 }

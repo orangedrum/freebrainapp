@@ -1,6 +1,6 @@
 # FreeBrain — Movement Therapy for Your Brain
 
-[app.freethebrains.com](https://app.freethebrains.com) — A React + TypeScript progressive web app for FreeBrain, a neuro-therapy platform offering on-demand movement therapy. Built with Vite, Tailwind CSS, shadcn/ui, react-i18next, and Supabase (auth + Postgres with RLS). Supports three roles — **FreeBrainer**, **BrainLover** (caregiver), **Pro** (facility) — plus an app Admin. Fully internationalized in English, German, Spanish, French, and Portuguese.
+[app.freethebrains.com](https://app.freethebrains.com) — A React + TypeScript progressive web app for FreeBrain, a neuro-therapy platform offering on-demand movement therapy. Built with Vite, Tailwind CSS, shadcn/ui, react-i18next, and Supabase (auth + Postgres with RLS). Supports six roles — **FreeBrainer**, **BrainLover**, **Professional Caregiver**, **B2B Director / Faculty / Trainer** (FreeBrain Pro), and **Platform Admin** — plus the login-less **Managed FreeBrainer** resident record. See [docs/ROLES.md](docs/ROLES.md). Fully internationalized in English, German, Spanish, French, and Portuguese.
 
 ## Auth & Email (Magic Links)
 

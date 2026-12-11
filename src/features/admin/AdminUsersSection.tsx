@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { getRoleLocaleKey } from "@/lib/userDirectory";
 import type { AdminStats } from "@/features/admin/useAdminStats";
 
 interface Props {
@@ -42,7 +43,7 @@ export function AdminUsersSection({ stats }: Props) {
                           ) : (
                             user.roles.map((role) => (
                               <Badge key={role} variant="secondary" className="text-[10px]">
-                                {t(`roles.${role}`, role)}
+                                {t(`roles.${getRoleLocaleKey(role)}`, role)}
                               </Badge>
                             ))
                           )}

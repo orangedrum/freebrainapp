@@ -236,7 +236,7 @@ export const StepMagicLinkAuth: React.FC<StepMagicLinkAuthProps> = ({
               <Button
                 className="w-full h-14 text-lg mt-2"
                 onClick={() => {
-                  const role = localStorage.getItem("dev_role_override") || "caregiver";
+                  const role = localStorage.getItem("dev_role_override") || "brainlover";
                   window.location.href = role === "pro" ? "/pro" : role === "freebrainer" ? "/overview" : "/caregiver";
                 }}
               >

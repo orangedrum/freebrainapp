@@ -19,6 +19,7 @@ import { useState, useCallback } from "react";
 import { supabase, safeSupabaseQuery } from "@/lib/supabase";
 import { getAvatarUrl } from "@/lib/avatar";
 import { setWellnessParams } from "@/lib/symptomStorage";
+import { upsertUserRole } from "@/lib/userRole";
 import { OPEN_TEAMS } from "@/components/onboarding/constants";
 import type { useToast } from "@/hooks/use-toast";
 
@@ -111,21 +112,13 @@ export function useOnboardingSubmit({
         }
 
         // ── Role upsert ──
-        const { data: roleExists, error: roleError1 } = await (supabase.from("user_roles") as any)
-          .select("id").eq("user_id", session.user.id).maybeSingle();
-        if (roleError1) errorLog.push(`Role Check Error: ${roleError1.message}`);
-
-        if (roleExists) {
-          const { error: roleError2 } = await (supabase.from("user_roles") as any)
-            .update({ role: "freebrainer" }).eq("user_id", session.user.id);
-          if (roleError2) errorLog.push(`Role Update Error: ${roleError2.message}`);
-        } else {
-          const { error: roleError3 } = await (supabase.from("user_roles") as any)
-            .insert({ user_id: session.user.id, role: "freebrainer" });
-          if (roleError3) {
-            console.warn("[FB-DEBUG] user_roles insert still failing after RLS fix:", roleError3.message);
-            errorLog.push(`Role Insert Error: ${roleError3.message}`);
-          }
+        // Shared helper, not a local check-then-insert: `user_roles` is unique
+        // on (user_id, role), so an account can hold several rows and a
+        // `.maybeSingle()` read here threw "multiple (or no) rows returned".
+        try {
+          await upsertUserRole(session.user.id, "freebrainer");
+        } catch (err) {
+          errorLog.push(`Role Upsert Error: ${(err as Error).message}`);
         }
 
         // ── Profile upsert ──
@@ -476,21 +469,13 @@ export function useOnboardingSubmit({
 
         // ── Role upsert ──
         const assignedRole = s.caregiverType === "professional" ? "pro" : "brainlover";
-        const { data: roleExists, error: roleError1 } = await (supabase.from("user_roles") as any)
-          .select("id").eq("user_id", session.user.id).maybeSingle();
-        if (roleError1) errorLog.push(`Role Check Error: ${roleError1.message}`);
-
-        if (roleExists) {
-          const { error: roleError2 } = await (supabase.from("user_roles") as any)
-            .update({ role: assignedRole }).eq("user_id", session.user.id);
-          if (roleError2) errorLog.push(`Role Update Error: ${roleError2.message}`);
-        } else {
-          const { error: roleError3 } = await (supabase.from("user_roles") as any)
-            .insert({ user_id: session.user.id, role: assignedRole });
-          if (roleError3) {
-            console.warn("[FB-DEBUG] user_roles insert still failing after RLS fix:", roleError3.message);
-            errorLog.push(`Role Insert Error: ${roleError3.message}`);
-          }
+        // Shared helper, not a local check-then-insert: `user_roles` is unique
+        // on (user_id, role), so an account can hold several rows and a
+        // `.maybeSingle()` read here threw "multiple (or no) rows returned".
+        try {
+          await upsertUserRole(session.user.id, assignedRole);
+        } catch (err) {
+          errorLog.push(`Role Upsert Error: ${(err as Error).message}`);
         }
 
         // ── Profile upsert (now includes displayName, photo, location from step 2) ──

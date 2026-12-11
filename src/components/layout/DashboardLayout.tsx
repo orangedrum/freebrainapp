@@ -256,7 +256,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="space-y-4 border-t border-border/50 pt-4 mt-4">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex justify-between items-center px-2">
-                    {t("common.switchRole", "Dev: Switch Role")}
+                    {t("common.switchRole", "Dev: Preview Role")}
                     <span className="text-[10px] lowercase normal-case opacity-50 truncate max-w-[100px]">{user?.email}</span>
                   </div>
                   <Select value={userRole || "new_user"} onValueChange={(val) => {
@@ -288,12 +288,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       }
                       return;
                     }
+                    // Direct route tests — jump straight to a screen without
+                    // pretending to hold a role the DB doesn't know about.
+                    if (val === "test_pro_org_setup") {
+                      setUserRole("pro");
+                      window.location.href = "/pro/account/setup";
+                      return;
+                    }
                     // Handle role switches (dashboard views)
                     setUserRole(val === "new_user" ? null : val);
-                    if (val === "brainlover" || val === "caregiver") {
+                    if (val === "brainlover") {
                       window.location.href = "/caregiver";
                     } else if (val === "pro") {
-                      window.location.href = "/pro";
+                      // B2B FreeBrain Pro account, not the legacy /pro dashboard
+                      window.location.href = "/pro/account";
                     } else if (val === "new_user") {
                       window.location.href = "/onboarding";
                     } else {
@@ -304,7 +312,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       <SelectValue placeholder={t("common.role", "Role")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="admin">Admin (Dashboard)</SelectItem>
+                      <SelectItem value="admin">{t("roles.admin", "Platform Admin")} (Dashboard)</SelectItem>
                       <SelectItem value="freebrainer">{t("roles.freebrainer", "FreeBrainer")} (Dashboard)</SelectItem>
                       <SelectItem value="brainlover">{t("roles.brainlover", "BrainLover")} (Dashboard)</SelectItem>
                       <SelectItem value="pro">{t("roles.pro", "Pro")} (Dashboard)</SelectItem>
@@ -312,6 +320,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       <SelectItem value="onboarding_freebrainer">Test: FreeBrainer Onboarding</SelectItem>
                       <SelectItem value="onboarding_brainlover">Test: BrainLover Onboarding</SelectItem>
                       <SelectItem value="onboarding_invited_bl">Test: Invited BrainLover Onboarding</SelectItem>
+                      <SelectItem value="test_pro_org_setup">Test: Pro Org Setup</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

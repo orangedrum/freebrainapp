@@ -11,8 +11,8 @@ import { supabase } from "@/lib/supabase";
 import { upsertUserRole } from "@/lib/userRole";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
 
-/** Matches the CHECK constraint on org_memberships.role (migration 56). */
-const DIRECTOR_ROLE = "brainlover_pro_director";
+/** Matches the CHECK constraint on org_memberships.role (migrations 63a/63b). */
+const DIRECTOR_ROLE = "b2b_director";
 const MAX_NAME_LENGTH = 80;
 
 /**
@@ -31,11 +31,12 @@ const MAX_NAME_LENGTH = 80;
  *     path, which re-attempts the role write before redirecting (self-healing)
  *
  * Not gated by ProGuard: a first-time director has no Pro role yet — that
- * role is created here. Gating activates with the dashboard in step 2.4.
+ * role is created here. `/pro/account/setup` therefore sits on ProtectedRoute
+ * while `/pro/account` is behind ProGuard (App.tsx).
  */
 export function OrgCreation() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, refreshRole } = useAuth();
   const navigate = useNavigate();
   const { org, isLoading: isResolvingOrg } = useCurrentOrg();
 
@@ -56,6 +57,7 @@ export function OrgCreation() {
       // Already have an org? Never create a second — repair the role and move on.
       if (org) {
         await upsertUserRole(user.id, DIRECTOR_ROLE);
+        await refreshRole();
         navigate("/pro/account");
         return;
       }
@@ -81,8 +83,14 @@ export function OrgCreation() {
       }
 
       await upsertUserRole(user.id, DIRECTOR_ROLE);
+      // ProGuard reads `userRole` out of context — without this refresh a
+      // director whose role just changed bounces straight back here.
+      await refreshRole();
       navigate("/pro/account");
     } catch (err) {
+      // Fail loud: without this the UI shows the message but the console stays
+      // empty, which made the step-2.1 "nothing in console" report unanswerable.
+      console.warn("[FB-DEBUG] OrgCreation failed:", (err as Error).message);
       setErrorMessage((err as Error).message);
     } finally {
       setIsSubmitting(false);

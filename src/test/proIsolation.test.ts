@@ -28,15 +28,16 @@ describe("Pro feature flags (AGENTS.md §13.3 — OFF by default)", () => {
 
 describe("ProGuard role gate (docs/ROLES.md §2)", () => {
   it("allows the three Pro roles", () => {
-    expect(isProRole("brainlover_pro_director")).toBe(true);
-    expect(isProRole("brainlover_pro_faculty")).toBe(true);
-    expect(isProRole("freebrain_trainer")).toBe(true);
+    expect(isProRole("b2b_director")).toBe(true);
+    expect(isProRole("b2b_faculty")).toBe(true);
+    expect(isProRole("b2b_trainer")).toBe(true);
   });
 
   it("blocks free-tier, unknown, and hosted-resident roles", () => {
     expect(isProRole("freebrainer")).toBe(false);
     expect(isProRole("brainlover")).toBe(false);
     expect(isProRole("parent")).toBe(false);
+    expect(isProRole("pro")).toBe(false); // legacy professional caregiver — consumer tier
     expect(isProRole("managed_freebrainer")).toBe(false); // hosted — no login
     expect(isProRole("something_new")).toBe(false);
     expect(isProRole(null)).toBe(false);

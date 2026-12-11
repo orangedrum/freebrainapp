@@ -34,7 +34,9 @@
 
 > **Status (2026-12-04):** AI steps **1.1 ✅ 1.4 ✅ 1.5 ✅ 1.7 ✅**; **yours 1.2 ✅ (8 migrations) and 1.3 ✅ (3 Vercel flags)**. Step 1.6 collapsed to "open `/admin`" — the secret, role-row insert, and curl test were all redundant (see the audit note under 1.5). Remaining: **1.6 (verify `/admin`) → 1.8 (commit)**.
 > **Quality audit (2026-12-04):** removed `AdminRolesSection` (duplicated `docs/ROLES.md`) + its 22 keys × 5 locales; bundle −3.63 kB gzipped. Verified the `admin-stats` Edge Function is the *minimal* backend — the alternative (admin RLS policies on 5 tables) is more code and still cannot read `auth.users` emails.
-> **Two admin views (2026-12-04, deliberate):** one login, two jobs. **`/admin` → "Admin"** = production management (stats, users, orgs, global playlists/videos). **`/role-testing` → "Role Testing"** = QA (test-account org chart, check-in reset, fake Calendly sessions, cache wipe). `PlaylistManager` moved from the old `AdminControls` page to Admin — it sets content for *all* FreeBrainers, so it was misfiled under testing. Mirrors productshift's dashboard/blog-admin/styleguide/career tab split. Do not merge these.
+> **Two admin views (2026-12-04, deliberate):** one login, two jobs. **`/admin` → "Platform Admin"** = production management (stats, users, orgs, global playlists/videos). **`/role-testing` → "Role Testing"** = QA (test-account org chart, check-in reset, fake Calendly sessions, cache wipe) — including the **"Dev: Preview Role"** menu, which overrides a localStorage string so an admin can *see* each role's view; it never grants real authority and never writes to the DB. `PlaylistManager` moved from the old `AdminControls` page to Admin — it sets content for *all* FreeBrainers, so it was misfiled under testing. Mirrors productshift's dashboard/blog-admin/styleguide/career tab split. Do not merge these.
+> **Accepted authority fork (2026-12-11):** the `/admin` **page** gates on the hardcoded `isAdmin` email, while the `admin-stats` **Edge Function** gates on the `user_roles` `admin` row. They can diverge (page renders + "Partial data", or function allows + page refuses). Kept deliberately — see `docs/ROLES.md` §6. Do not collapse one into the other without re-opening this note.
+> **Role vocabulary (2026-12-11, migrations 63a/63b):** B2B identifiers renamed `brainlover_pro_director|brainlover_pro_faculty|freebrain_trainer` → **`b2b_director|b2b_faculty|b2b_trainer`**, and the legacy `caregiver` role retired to `brainlover`. The consumer role `pro` is retained and relabelled **"Professional Caregiver"** (it is *not* B2B and *not* premium). Full table: `docs/ROLES.md`.
 > Side note: arch-check now uses a ratchet baseline (`scripts/arch-baseline.json`, 20 legacy cross-feature debts recorded — only NEW violations fail CI) and one pre-existing failing test (`twoTierArchitecture` streak save-order) was fixed.
 
 ### 1.1 [AI] Generate migrations 55–62
@@ -94,7 +96,7 @@
 
 **Test criteria:**
 - [ ] Logged in as you → `/admin` renders stats + recent users + orgs, with **no** "Partial data" warning line (a warning means a migration is missing)
-- [ ] Logged in as test FreeBrainer (`jeankaluza+freebrainer@gmail.com`) → `/admin` shows "Admin access required."
+- [ ] Logged in as test FreeBrainer (`jeankaluza+freebrainer@gmail.com`) → `/admin` shows "Platform Admin access required."
 
 ### 1.7 [AI] Install Motion + react-confetti, scaffold BrainAvatar
 **Prompt:** "Install `motion` (hybrid) + `react-confetti`. Scaffold `src/components/shared/BrainAvatar.tsx` with props `state`, `accessories`, `size`, `className` — placeholder SVG body + CSS `@keyframes float`. Full SVG assets arriving from designer."
@@ -125,14 +127,14 @@ git push origin pro-b2b
 **Prompt:** "Create org creation UI: `src/features/pro/org/OrgCreation.tsx` (facility name → `organizations` row + `org_memberships` director row → redirect to Pro dashboard). First screen of Pro onboarding. Use HSL tokens + shadcn."
 **Test criteria:**
 - [ ] `tsc --noEmit` + build clean; file < 300 lines
-- [ ] Submitting a facility name creates exactly ONE `organizations` row + ONE `org_memberships` row (check in SQL: `select * from org_memberships where role='brainlover_pro_director';`)
+- [ ] Submitting a facility name creates exactly ONE `organizations` row + ONE `org_memberships` row (check in SQL: `select * from org_memberships where role='b2b_director';`)
 - [ ] No hardcoded colors/strings (grep for `#`, `text-white`, bare English in JSX)
 - [ ] Arch check passes (imports only within `src/features/pro/` or `shared/`/`lib/`)
 
 ### 2.2 [AI] Faculty invite flow
-**Prompt:** "Create faculty invite flow: `src/features/pro/org/FacultyInvite.tsx` (director enters email → invite → faculty accepts → `org_memberships` role=`brainlover_pro_faculty`). Adapt from existing `brainloverInvites.ts` patterns."
+**Prompt:** "Create faculty invite flow: `src/features/pro/org/FacultyInvite.tsx` (director enters email → invite → faculty accepts → `org_memberships` role=`b2b_faculty`). Adapt from existing `brainloverInvites.ts` patterns."
 **Test criteria:**
-- [ ] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `brainlover_pro_faculty` (SQL check)
+- [ ] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `b2b_faculty` (SQL check)
 - [ ] Faculty user sees ONLY their org's data (create a 2nd org in SQL → faculty sees zero rows from it)
 - [ ] Faculty cannot reach billing UI (navigating to it → blocked by `ProGuard`/role check)
 
@@ -196,7 +198,7 @@ git push origin pro-b2b
 **Test criteria:**
 - [ ] Checked in today → awake; not checked in → sleeping (verify both states same day by toggling test data)
 - [ ] Float animation runs without layout shift (no CLS impact — inspect performance tab)
-- [ ] Works in dev-bypass mode too (admin "Switch Role" preview shows the avatar)
+- [ ] Works in dev-bypass mode too (admin "Preview Role" preview shows the avatar)
 
 ### 3.3 [AI] Dashboard card animations
 **Prompt:** "Add Motion `layout` animations to dashboard cards (streak, ratio, insights) for smooth reordering."
@@ -273,7 +275,7 @@ git push origin pro-b2b
 ### 5.1 [AI] Dev-bypass + integration tests
 **Prompt:** "Add Pro tables to dev-bypass mock Supabase client's table map (no 400 errors). Write integration test: director subscribes → `subscriptions.status` active → faculty reads `managed_freebrainers` in org → second org invisible. Verify `credits_ledger` idempotency (same webhook twice = one credit)."
 **Test criteria:**
-- [ ] Dev-bypass (admin Switch Role) on a Pro screen → no `400 invalid input syntax for type uuid` errors
+- [ ] Dev-bypass (admin Preview Role) on a Pro screen → no `400 invalid input syntax for type uuid` errors
 - [ ] Integration test suite passes
 - [ ] Two-org RLS test passes (org B sees nothing of org A)
 

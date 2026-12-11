@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { OnboardingRoute, ProtectedRoute } from "@/components/auth/RoleGuards";
+import { ProGuard } from "@/components/auth/ProGuard";
 
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
@@ -114,6 +115,10 @@ const App = () => (
               </ProtectedRoute>
             }
           />
+          {/* Legacy BrainLover Pro dashboard — a CONSUMER feature for
+              professional caregivers (`profiles.caregiver_type =
+              'professional'`, role `pro`). Not a B2B route, so it stays on
+              ProtectedRoute. The B2B surfaces live under /pro/account. */}
           <Route
             path="/pro"
             element={
@@ -123,15 +128,18 @@ const App = () => (
             }
           />
           {/* FreeBrain Pro (B2B) — nests under /pro/account so the legacy
-              BrainLover Pro dashboard at /pro keeps working untouched. */}
+              BrainLover Pro dashboard at /pro keeps working untouched.
+              ProGuard: a b2b_* role (or Platform Admin) is required. */}
           <Route
             path="/pro/account"
             element={
-              <ProtectedRoute>
+              <ProGuard>
                 <ProDashboard />
-              </ProtectedRoute>
+              </ProGuard>
             }
           />
+          {/* Setup stays on ProtectedRoute, NOT ProGuard: a first-time
+              director has no b2b_* role yet — OrgCreation is what creates it. */}
           <Route
             path="/pro/account/setup"
             element={

@@ -58,17 +58,27 @@ export async function lookupUserByEmail(email: string): Promise<DirectoryUser | 
 
 /**
  * Map a DB role to its locale key under `roles.*` for the badge label.
+ *
+ * Single read point for "how is this role worded?" — every role badge goes
+ * through here so a new role only needs a locale key, not a new switch in
+ * each consumer. `caregiver` is the pre-rebrand alias of `brainlover`
+ * (retired by migration 63b) and stays mapped until every environment has run it.
  */
 export function getRoleLocaleKey(role: string | null): string {
   switch (role) {
+    case "admin":
+      return "admin";
     case "freebrainer":
       return "freebrainer";
     case "pro":
-    case "admin":
       return "pro";
     case "caregiver":
     case "brainlover":
       return "brainlover";
+    case "b2b_director":
+    case "b2b_faculty":
+    case "b2b_trainer":
+      return role;
     default:
       return "user";
   }
