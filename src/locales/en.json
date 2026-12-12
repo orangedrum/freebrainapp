@@ -1614,6 +1614,9 @@
   },
   "proOrg": {
     "title": "Create your organization",
+    "existingTitle": "Your organization",
+    "openingExisting": "You already have an organization — opening your dashboard…",
+    "retry": "Try again",
     "subtitle": "FreeBrain Pro starts with your facility.",
     "nameLabel": "Facility name",
     "namePlaceholder": "e.g. Sunrise Care Home",

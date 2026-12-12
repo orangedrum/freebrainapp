@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, useRef, useCallback, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Building2, ArrowRight, Loader2 } from "lucide-react";
@@ -42,10 +42,44 @@ export function OrgCreation() {
 
   const [facilityName, setFacilityName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRepairing, setIsRepairing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const didRepairRef = useRef(false);
 
   const trimmedName = facilityName.trim();
   const canSubmit = !!user && !!trimmedName && !isSubmitting && !isResolvingOrg;
+
+  /**
+   * The "org already exists" path: grant the role, refresh it into context,
+   * move on. Exposed separately from handleSubmit because it also runs
+   * automatically on mount — a director who already has an org must never be
+   * asked to create one, and the role write must not depend on them typing a
+   * facility name first (it silently never ran, leaving `user_roles` without
+   * its `b2b_director` row).
+   */
+  const repairRole = useCallback(async () => {
+    if (!user || !org) return;
+    setErrorMessage(null);
+    setIsRepairing(true);
+    try {
+      await upsertUserRole(user.id, DIRECTOR_ROLE);
+      // ProGuard reads `userRole` out of context — without this refresh a
+      // director whose role just changed bounces straight back here.
+      await refreshRole();
+      navigate("/pro/account", { replace: true });
+    } catch (err) {
+      console.warn("[FB-DEBUG] OrgCreation role repair failed:", (err as Error).message);
+      setErrorMessage((err as Error).message);
+    } finally {
+      setIsRepairing(false);
+    }
+  }, [user, org, refreshRole, navigate]);
+
+  useEffect(() => {
+    if (isResolvingOrg || !org || didRepairRef.current) return;
+    didRepairRef.current = true;
+    void repairRole();
+  }, [isResolvingOrg, org, repairRole]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,9 +90,8 @@ export function OrgCreation() {
     try {
       // Already have an org? Never create a second — repair the role and move on.
       if (org) {
-        await upsertUserRole(user.id, DIRECTOR_ROLE);
-        await refreshRole();
-        navigate("/pro/account");
+        didRepairRef.current = true;
+        await repairRole();
         return;
       }
 
@@ -96,6 +129,59 @@ export function OrgCreation() {
       setIsSubmitting(false);
     }
   };
+
+  // An org already exists → there is nothing to create. Show the redirect
+  // (or a retry if the role write failed) instead of an empty create form,
+  // which read as "your org was not detected".
+  if (org) {
+    return (
+      <div className="mx-auto max-w-lg space-y-6 pb-20">
+        <div className="flex items-center gap-3">
+          <Building2 className="h-8 w-8 text-primary" />
+          <div>
+            <h1 className="text-3xl font-heading font-bold">
+              {t("proOrg.existingTitle", "Your organization")}
+            </h1>
+            <p className="text-muted-foreground">{org.name}</p>
+          </div>
+        </div>
+
+        <Card>
+          <CardContent className="pt-6 space-y-4">
+            {errorMessage ? (
+              <>
+                <p
+                  id="org-create-error"
+                  role="alert"
+                  className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+                >
+                  {t("proOrg.errorPrefix", "Could not create organization:")} {errorMessage}
+                </p>
+                <Button
+                  type="button"
+                  onClick={() => void repairRole()}
+                  disabled={isRepairing}
+                  className="w-full gap-2"
+                >
+                  {isRepairing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" />
+                  )}
+                  {t("proOrg.retry", "Try again")}
+                </Button>
+              </>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("proOrg.openingExisting", "You already have an organization — opening your dashboard…")}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-lg space-y-6 pb-20">

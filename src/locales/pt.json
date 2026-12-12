@@ -1616,6 +1616,9 @@
   },
   "proOrg": {
     "title": "Crie a sua organização",
+    "existingTitle": "A sua organização",
+    "openingExisting": "Já tem uma organização — a abrir o seu painel…",
+    "retry": "Tentar novamente",
     "subtitle": "O FreeBrain Pro começa com a sua unidade.",
     "nameLabel": "Nome da unidade",
     "namePlaceholder": "ex. Residência Sol Nascente",

@@ -1616,6 +1616,9 @@
   },
   "proOrg": {
     "title": "Organisation erstellen",
+    "existingTitle": "Ihre Organisation",
+    "openingExisting": "Sie haben bereits eine Organisation – Ihr Dashboard wird geöffnet …",
+    "retry": "Erneut versuchen",
     "subtitle": "FreeBrain Pro beginnt mit Ihrer Einrichtung.",
     "nameLabel": "Name der Einrichtung",
     "namePlaceholder": "z. B. Sonnenheim Pflege",

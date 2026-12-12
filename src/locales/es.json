@@ -1645,6 +1645,9 @@
   },
   "proOrg": {
     "title": "Crea tu organización",
+    "existingTitle": "Tu organización",
+    "openingExisting": "Ya tienes una organización: abriendo tu panel…",
+    "retry": "Reintentar",
     "subtitle": "FreeBrain Pro empieza con tu centro.",
     "nameLabel": "Nombre del centro",
     "namePlaceholder": "p. ej. Residencia Sol Naciente",

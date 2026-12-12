@@ -7,6 +7,11 @@ import { upsertUserRole } from "@/lib/userRole";
  * break admin write access while the UI still looked fine, so these tests
  * pin the guard added in step 2.1.
  *
+ * The guard preserves the admin ROW; it does not refuse the write. Granting
+ * another role to an admin must land on its own row (2026-12-11): returning
+ * early meant an admin account could never hold a second role, so
+ * OrgCreation could never write `b2b_director`.
+ *
  * The multi-row cases pin the regression from step 2.1 testing: `user_roles`
  * is unique on (user_id, role), so an account can hold several rows and a
  * `.maybeSingle()` read used to throw "JSON object requested, multiple (or
@@ -48,25 +53,35 @@ beforeEach(() => {
 });
 
 describe("upsertUserRole admin guard (step 2.1)", () => {
-  it("never downgrades an existing admin role", async () => {
+  it("never modifies an existing admin row when granting another role", async () => {
     chainSelectResult([{ id: "ur-1", role: "admin" }]);
+    mockInsert.mockResolvedValue({ error: null });
 
     await upsertUserRole("user-1", "b2b_director");
 
+    // The admin row is untouched: a NEW row carries the requested role.
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(mockInsert).not.toHaveBeenCalled();
+    expect(mockInsert).toHaveBeenCalledWith({
+      user_id: "user-1",
+      role: "b2b_director",
+    });
   });
 
-  it("keeps admin even when the account also holds another role row", async () => {
+  it("adds the role alongside admin instead of repurposing another row", async () => {
     chainSelectResult([
       { id: "ur-1", role: "freebrainer" },
       { id: "ur-2", role: "admin" },
     ]);
+    mockInsert.mockResolvedValue({ error: null });
 
     await upsertUserRole("user-1", "b2b_director");
 
+    // Repurposing ur-1 would silently delete the account's freebrainer role.
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(mockInsert).not.toHaveBeenCalled();
+    expect(mockInsert).toHaveBeenCalledWith({
+      user_id: "user-1",
+      role: "b2b_director",
+    });
   });
 
   it("skips the write when the role is already set", async () => {

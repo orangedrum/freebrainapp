@@ -1616,6 +1616,9 @@
   },
   "proOrg": {
     "title": "Créez votre organisation",
+    "existingTitle": "Votre organisation",
+    "openingExisting": "Vous avez déjà une organisation — ouverture de votre tableau de bord…",
+    "retry": "Réessayer",
     "subtitle": "FreeBrain Pro commence par votre établissement.",
     "nameLabel": "Nom de l'établissement",
     "namePlaceholder": "ex. Résidence Soleil Levant",

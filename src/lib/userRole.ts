@@ -31,8 +31,15 @@ interface UserRoleRow {
  * NEVER downgrades `admin`. The `admin` role is referenced by ~25 RLS
  * policies (playlists, virtual sessions) that grant write access — silently
  * overwriting it with a Pro role would break admin capabilities while the UI
- * still looked fine. Admins pass ProGuard via `isAdmin` anyway, so skipping
- * the write costs nothing.
+ * still looked fine. Admins pass ProGuard via `isAdmin` anyway.
+ *
+ * How it is protected matters: the admin ROW is never touched, but the
+ * requested role is still granted as its own NEW row. Returning early instead
+ * meant an admin account could never hold a second role at all — which is
+ * why OrgCreation never managed to write `b2b_director` for the admin test
+ * account (2026-12-11). Since `user_roles` is unique on `(user_id, role)`,
+ * adding a row is always safe, and AuthContext resolves `admin` first so the
+ * account keeps its admin identity.
  *
  * Single implementation of the check-then-insert/update shape — Pro flows and
  * onboarding both call this instead of re-implementing it.
@@ -49,18 +56,23 @@ export async function upsertUserRole(userId: string, role: string): Promise<void
 
   const existing: UserRoleRow[] = Array.isArray(data) ? data : [];
 
-  if (role !== "admin" && existing.some((row) => row.role === "admin")) {
-    console.warn(
-      `[FB-DEBUG] upsertUserRole: keeping existing 'admin' role for ${userId} (requested '${role}')`
-    );
-    return;
-  }
-
   if (existing.some((row) => row.role === role)) {
     return;
   }
 
-  if (existing.length > 0) {
+  // `admin` must survive every other role write. Rather than refusing the
+  // write outright, fall through to an INSERT so the new role lands on its
+  // own row and the admin row is never the one being repurposed.
+  const holdsAdmin = existing.some((row) => row.role === "admin");
+  const mustInsertInsteadOfReplace = role !== "admin" && holdsAdmin;
+
+  if (holdsAdmin) {
+    console.warn(
+      `[FB-DEBUG] upsertUserRole: preserving 'admin' row for ${userId} — adding '${role}' as a separate row`
+    );
+  }
+
+  if (existing.length > 0 && !mustInsertInsteadOfReplace) {
     // Scope by `id`, not just `user_id`: an account can hold several rows and
     // writing the same role into all of them would violate (user_id, role).
     const { error } = await (supabase.from("user_roles") as any)
