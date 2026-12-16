@@ -1663,6 +1663,7 @@
     "unknownOrg": "An organization",
     "accept": "Accept invitation",
     "acceptFailed": "Could not accept the invite. Try again.",
+    "acceptFailedDetail": "Could not accept the invite. Try again. ({{detail}})",
     "noLongerPending": "That invite has already been used.",
     "loadFailed": "Could not load your invites."
   },

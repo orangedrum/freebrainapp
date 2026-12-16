@@ -1665,6 +1665,7 @@
     "unknownOrg": "Eine Organisation",
     "accept": "Einladung annehmen",
     "acceptFailed": "Einladung konnte nicht angenommen werden. Versuchen Sie es erneut.",
+    "acceptFailedDetail": "Einladung konnte nicht angenommen werden. Versuchen Sie es erneut. ({{detail}})",
     "noLongerPending": "Diese Einladung wurde bereits verwendet.",
     "loadFailed": "Ihre Einladungen konnten nicht geladen werden."
   },

@@ -1694,6 +1694,7 @@
     "unknownOrg": "Una organización",
     "accept": "Aceptar invitación",
     "acceptFailed": "No se pudo aceptar la invitación. Inténtalo de nuevo.",
+    "acceptFailedDetail": "No se pudo aceptar la invitación. Inténtalo de nuevo. ({{detail}})",
     "noLongerPending": "Esa invitación ya se ha usado.",
     "loadFailed": "No se pudieron cargar tus invitaciones."
   },

@@ -1665,6 +1665,7 @@
     "unknownOrg": "Uma organização",
     "accept": "Aceitar convite",
     "acceptFailed": "Não foi possível aceitar o convite. Tente novamente.",
+    "acceptFailedDetail": "Não foi possível aceitar o convite. Tente novamente. ({{detail}})",
     "noLongerPending": "Esse convite já foi utilizado.",
     "loadFailed": "Não foi possível carregar os seus convites."
   },

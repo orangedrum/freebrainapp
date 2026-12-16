@@ -51,11 +51,19 @@ export function ProJoin() {
     setBusyId(null);
 
     if (!result.ok) {
-      setErrorMessage(
-        result.error?.includes("no longer pending")
-          ? t("proJoin.noLongerPending", "That invite has already been used.")
-          : t("proJoin.acceptFailed", "Could not accept the invite. Try again.")
-      );
+      const detail = result.error?.trim();
+      // Fail loud (AGENTS.md §12): the generic string hid the server's real
+      // verdict behind "Try again" — surface it on screen so the failure is
+      // diagnosable without opening the console.
+      if (detail?.includes("no longer pending")) {
+        setErrorMessage(t("proJoin.noLongerPending", "That invite has already been used."));
+      } else {
+        setErrorMessage(
+          detail
+            ? t("proJoin.acceptFailedDetail", "Could not accept the invite. Try again. ({{detail}})", { detail })
+            : t("proJoin.acceptFailed", "Could not accept the invite. Try again.")
+        );
+      }
       await load();
       return;
     }
