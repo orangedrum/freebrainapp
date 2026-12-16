@@ -261,7 +261,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     if (roleData && roleData.length > 0) {
       const adminRole = roleData.find(r => (r as any).role === 'admin');
-      setUserRoleState(adminRole ? 'admin' : (roleData[0] as any).role);
+      // Multi-row precedence (docs/ROLES.md §6): admin always wins; without an
+      // admin row a Pro seat (b2b_*) beats legacy/default rows. A new signup
+      // carries a trigger-created 'user' row, so taking roleData[0] resolved a
+      // freshly accepted faculty as 'user' and ProGuard bounced them out of
+      // /pro/account/welcome on the very next render.
+      const proRole = roleData.find(r => String((r as any).role ?? '').startsWith('b2b_'));
+      setUserRoleState(adminRole ? 'admin' : proRole ? (proRole as any).role : (roleData[0] as any).role);
     } else {
       setUserRoleState(null);
     }
