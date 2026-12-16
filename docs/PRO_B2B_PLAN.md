@@ -136,6 +136,8 @@ git push origin pro-b2b
 ### 2.2 [AI] Faculty invite flow
 **Prompt:** "Create faculty invite flow: `src/features/pro/org/FacultyInvite.tsx` (director enters email → invite → faculty accepts → `org_memberships` role=`b2b_faculty`). Adapt from existing `brainloverInvites.ts` patterns."
 **Status (2026-12-11): code complete — migration `64_org_invites.sql` (table + `accept_org_invite()` RPC), `orgInvites.ts`, `FacultyInvite.tsx`, `ProJoin.tsx` (route `/pro/join`), 2 new locale namespaces × 5 languages. SQL criteria below are verified in the 2.7 walkthrough.
+**Status (2026-12-16):** member onboarding added — `B2bWelcome.tsx` (org context → how-it-works placeholder) at `/pro/account/welcome`, reached automatically from `ProJoin` and from `ProDashboard` when unseen. `AuthContext` now treats a `b2b_*` role as onboarding-complete (no consumer profile exists for a Pro seat; without this every Pro member bounced into consumer role selection on their first nav click).
+**External dependency:** Supabase → Authentication → URL Configuration → Redirect URLs must contain `https://*.vercel.app` (plus prod + localhost). Without it Supabase silently falls back to the Site URL, so invite magic links resolve to production from a preview deploy — `getOtpRedirectUrl()` has requested the current origin since 220f660 (2026-09-09) and the code is not the cause.
 **Test criteria:**
 - [ ] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `b2b_faculty` (SQL check)
 - [ ] Faculty user sees ONLY their org's data (create a 2nd org in SQL → faculty sees zero rows from it)

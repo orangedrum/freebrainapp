@@ -62,7 +62,9 @@ export function ProJoin() {
     // The role was just written to user_roles — pull it into context before
     // navigating, or ProGuard reads the stale value and redirects back.
     await refreshRole();
-    navigate("/pro/account", { replace: true });
+    // Land on the Pro welcome first (org + how it works), like the invited
+    // BrainLover flow does — it releases to the dashboard when finished.
+    navigate("/pro/account/welcome", { replace: true });
   };
 
   return (

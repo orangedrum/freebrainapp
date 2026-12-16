@@ -1614,6 +1614,23 @@
     "clearCacheDesc": "Wipes localStorage, service workers, and browser cache. The app will hard-reload immediately. Use this to force all users onto the latest version.",
     "clearCacheButton": "Clear & Reload"
   },
+  "proWelcome": {
+    "eyebrow": "FreeBrain Pro",
+    "contextTitle": "You've joined an organization",
+    "howTitle": "How the platform works",
+    "unknownOrg": "your organization",
+    "contextBody": "Your seat in this organization is confirmed. You can check residents in and see your organization's data.",
+    "yourRole": "Your role:",
+    "how1Title": "Check residents in",
+    "how1Body": "Faculty record a daily check-in with each resident, right from the dashboard.",
+    "how2Title": "See your organization",
+    "how2Body": "Progress, streaks and points for every resident in one place.",
+    "how3Title": "Grow your team",
+    "how3Body": "Directors invite faculty and trainers; everyone sees only their own organization.",
+    "progress": "Step {{current}} of {{total}}",
+    "finish": "Go to my organization",
+    "continue": "Continue"
+  },
   "proInvite": {
     "title": "Invite faculty",
     "subtitle": "Faculty can check residents in and see your organization's data. Only you can bill or manage seats.",

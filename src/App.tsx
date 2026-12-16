@@ -19,6 +19,7 @@ import RoleTesting from "./pages/RoleTesting";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import { OrgCreation } from "./features/pro/org/OrgCreation";
 import { ProJoin } from "./pages/ProJoin";
+import { B2bWelcome } from "./features/pro/onboarding/B2bWelcome";
 import { ProDashboard } from "./features/pro/dashboard/ProDashboard";
 import JoinTeam from "./pages/JoinTeam";
 import NotFound from "./pages/NotFound";
@@ -157,6 +158,18 @@ const App = () => (
               <ProtectedRoute>
                 <ProJoin />
               </ProtectedRoute>
+            }
+          />
+          {/* Pro member welcome — the B2B counterpart of the invited BrainLover
+              onboarding. ProGuard, so a brand-new faculty who holds no consumer
+              profile (and therefore fails ProtectedRoute's onboarding check)
+              still reaches it. */}
+          <Route
+            path="/pro/account/welcome"
+            element={
+              <ProGuard>
+                <B2bWelcome />
+              </ProGuard>
             }
           />
           <Route

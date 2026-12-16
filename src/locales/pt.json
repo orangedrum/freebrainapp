@@ -1616,6 +1616,23 @@
     "clearCacheDesc": "Limpa localStorage, service workers e cache do navegador. O app será recarregado imediatamente.",
     "clearCacheButton": "Limpar & Recarregar"
   },
+  "proWelcome": {
+    "eyebrow": "FreeBrain Pro",
+    "contextTitle": "Juntou-se a uma organização",
+    "howTitle": "Como funciona a plataforma",
+    "unknownOrg": "a sua organização",
+    "contextBody": "O seu lugar nesta organização está confirmado. Pode registar residentes e ver os dados da sua organização.",
+    "yourRole": "A sua função:",
+    "how1Title": "Registar residentes",
+    "how1Body": "A equipa regista diariamente um check-in com cada residente, a partir do painel.",
+    "how2Title": "Ver a sua organização",
+    "how2Body": "Progresso, sequências e pontos de cada residente num só lugar.",
+    "how3Title": "Crescer a sua equipa",
+    "how3Body": "Os diretores convidam membros e formadores; todos veem apenas a sua organização.",
+    "progress": "Passo {{current}} de {{total}}",
+    "finish": "Ir para a minha organização",
+    "continue": "Continuar"
+  },
   "proInvite": {
     "title": "Convidar equipe",
     "subtitle": "Os membros podem registar residentes e ver os dados da sua organização. Só você pode faturar ou gerir lugares.",

@@ -1645,6 +1645,23 @@
     "clearCacheDesc": "Borra localStorage, service workers y caché del navegador. La app se recargará inmediatamente.",
     "clearCacheButton": "Borrar y Recargar"
   },
+  "proWelcome": {
+    "eyebrow": "FreeBrain Pro",
+    "contextTitle": "Te has unido a una organización",
+    "howTitle": "Cómo funciona la plataforma",
+    "unknownOrg": "tu organización",
+    "contextBody": "Tu plaza en esta organización está confirmada. Puedes registrar residentes y ver los datos de tu organización.",
+    "yourRole": "Tu rol:",
+    "how1Title": "Registrar residentes",
+    "how1Body": "El equipo registra a diario un check-in con cada residente, desde el panel.",
+    "how2Title": "Ver tu organización",
+    "how2Body": "Progreso, rachas y puntos de cada residente en un solo lugar.",
+    "how3Title": "Haz crecer tu equipo",
+    "how3Body": "Los directores invitan a miembros y formadores; todos ven solo su organización.",
+    "progress": "Paso {{current}} de {{total}}",
+    "finish": "Ir a mi organización",
+    "continue": "Continuar"
+  },
   "proInvite": {
     "title": "Invitar al equipo",
     "subtitle": "Los miembros pueden registrar residentes y ver los datos de tu organización. Solo tú puedes facturar o gestionar plazas.",

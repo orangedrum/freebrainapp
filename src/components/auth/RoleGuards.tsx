@@ -6,6 +6,16 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrainFactLoader } from "@/components/shared/BrainFactLoader";
 
 /**
+ * Invite landing pages an invitee may load BEFORE they hold a role or have
+ * finished onboarding — granting both is the entire purpose of them. One list,
+ * consulted by every check that would otherwise bounce the invitee into the
+ * consumer flow: without `/pro/join` here, a fresh faculty seat was redirected
+ * to role selection before the accept button could ever render.
+ */
+const INVITE_LANDING_PATHS = new Set(["/join", "/pro/join"]);
+const isInviteLanding = (pathname: string): boolean => INVITE_LANDING_PATHS.has(pathname);
+
+/**
  * Returns the default home path based on the user's role.
  */
 export const getDefaultRouteForRole = (role: string | null): string => {
@@ -94,12 +104,12 @@ export const ProtectedRoute = ({
   // If there's a pending onboarding (sub-account creation failed), send them
   // back to onboarding so the useEffect can re-process it.
   const hasPending = !!localStorage.getItem("pendingOnboarding");
-  if (hasPending && location.pathname !== "/join") {
+  if (hasPending && !isInviteLanding(location.pathname)) {
     return <Navigate to="/onboarding" replace />;
   }
 
   // Redirect to onboarding if incomplete (except when explicitly joining via invite link)
-  if ((userRole === null || !onboardingCompleted) && location.pathname !== "/join") {
+  if ((userRole === null || !onboardingCompleted) && !isInviteLanding(location.pathname)) {
     return <Navigate to="/onboarding" replace />;
   }
 

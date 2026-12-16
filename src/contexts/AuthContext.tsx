@@ -210,7 +210,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const { data: profileData, error: profileError } = await supabase.from('profiles').select('onboarding_completed').eq('user_id', userId).maybeSingle() as { data: any | null, error: any };
     if (profileError) console.error("🚨 AuthContext: Error fetching profile:", profileError);
     console.log("🔍 AuthContext: Fetched profileData:", profileData);
-    
+
+    // FreeBrain Pro members arrive with their identity already proven by
+    // accept_org_invite() (org + role + verified email) and have no consumer
+    // profile to fill in. Treating them as un-onboarded bounced every b2b_*
+    // user into the consumer role-selection flow the moment they touched a
+    // ProtectedRoute. Single read point — never branch this inside a component.
+    const holdsProRole = Array.isArray(roleData) &&
+      roleData.some((r: any) => String(r?.role ?? '').startsWith('b2b_'));
+
     if (roleError) {
       console.error('Error fetching role:', roleError);
       return;
@@ -219,7 +227,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     roleResolvedRef.current = true;
 
     if (profileData) {
-      setOnboardingCompleted(!!profileData.onboarding_completed);
+      setOnboardingCompleted(!!profileData.onboarding_completed || holdsProRole);
 
       // Restore saved language preference from DB on login
       // Only if the user hasn't explicitly set it this session
@@ -230,6 +238,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           i18n.changeLanguage(dbLocale);
         }
       }
+    } else if (holdsProRole) {
+      // No consumer profile exists at all — the Pro seat is the whole identity.
+      setOnboardingCompleted(true);
     }
     
     const isAdminUser = email.toLowerCase() === 'jeankaluza@gmail.com';

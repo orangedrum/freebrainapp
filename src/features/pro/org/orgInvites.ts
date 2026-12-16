@@ -121,10 +121,17 @@ export async function sendInviteEmail(email: string, orgName: string): Promise<I
     return { ok: true };
   }
 
+  const redirectUrl = getOtpRedirectUrl("/pro/join");
+  // Fail loud: this URL is the only part of the email our code controls. If
+  // the link that arrives shows a DIFFERENT host, Supabase replaced it — the
+  // origin is missing from Auth → URL Configuration → Redirect URLs, and it
+  // falls back to the Site URL (production).
+  console.warn("[FB-DEBUG] sendInviteEmail redirect requested:", redirectUrl);
+
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: getOtpRedirectUrl("/pro/join"),
+      emailRedirectTo: redirectUrl,
       data: { org_name: orgName, invite_kind: "org_seat" },
     },
   });

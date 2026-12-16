@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Users, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BrainFactLoader } from "@/components/shared/BrainFactLoader";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
+import { hasSeenB2bWelcome } from "@/features/pro/onboarding/b2bWelcomeFlag";
 import { FacultyInvite } from "@/features/pro/org/FacultyInvite";
 
 /**
@@ -20,10 +22,17 @@ import { FacultyInvite } from "@/features/pro/org/FacultyInvite";
  */
 export function ProDashboard() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { org, isLoading } = useCurrentOrg();
 
   if (isLoading && !org) {
     return <BrainFactLoader isLoading={isLoading} />;
+  }
+
+  // A Pro member who has never seen the welcome gets it before the dashboard —
+  // the automatic half of the flow (ProJoin is the other, for fresh invites).
+  if (user && !hasSeenB2bWelcome(user.id)) {
+    return <Navigate to="/pro/account/welcome" replace />;
   }
 
   if (!org) {

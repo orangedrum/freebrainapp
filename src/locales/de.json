@@ -1616,6 +1616,23 @@
     "clearCacheDesc": "Löscht localStorage, Service Worker und Browser-Cache. Die App wird sofort neu geladen.",
     "clearCacheButton": "Löschen & Neu laden"
   },
+  "proWelcome": {
+    "eyebrow": "FreeBrain Pro",
+    "contextTitle": "Sie sind einer Organisation beigetreten",
+    "howTitle": "So funktioniert die Plattform",
+    "unknownOrg": "Ihrer Organisation",
+    "contextBody": "Ihr Platz in dieser Organisation ist bestätigt. Sie können Bewohner einchecken und die Daten Ihrer Organisation sehen.",
+    "yourRole": "Ihre Rolle:",
+    "how1Title": "Bewohner einchecken",
+    "how1Body": "Mitglieder erfassen täglich einen Check-in mit jedem Bewohner – direkt im Dashboard.",
+    "how2Title": "Ihre Organisation im Blick",
+    "how2Body": "Fortschritt, Serien und Punkte aller Bewohner an einem Ort.",
+    "how3Title": "Ihr Team erweitern",
+    "how3Body": "Direktoren laden Mitglieder und Trainer ein; jeder sieht nur die eigene Organisation.",
+    "progress": "Schritt {{current}} von {{total}}",
+    "finish": "Zu meiner Organisation",
+    "continue": "Weiter"
+  },
   "proInvite": {
     "title": "Team einladen",
     "subtitle": "Mitglieder können Bewohner einchecken und die Daten Ihrer Organisation sehen. Nur Sie können abrechnen oder Sitze verwalten.",
