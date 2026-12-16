@@ -15,6 +15,12 @@ export const getDefaultRouteForRole = (role: string | null): string => {
   if (role === "pro") {
     return "/pro";
   }
+  // FreeBrain Pro (B2B) — the org dashboard is home. Without this a
+  // non-admin director bounced out of a Pro route landed on the FreeBrainer
+  // overview instead of their organization.
+  if (role && role.startsWith("b2b_")) {
+    return "/pro/account";
+  }
   // FreeBrainer — dashboard is now the Overview page
   return "/overview";
 };

@@ -1,5 +1,5 @@
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger } from "@/components/ui/sidebar";
-import { Activity, LayoutDashboard, Users, LogOut, Globe, User, Heart, Shield, ScrollText, FlaskConical } from "lucide-react";
+import { Activity, LogOut, Globe, Shield, FlaskConical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { isDevBypassMode } from "@/lib/devBypass";
+import { useNavItems } from "@/components/layout/useNavItems";
 import { changeLanguage, getCurrentLanguage } from "@/lib/language";
 import { syncNotificationMeta } from "@/lib/notificationPrefsSync";
 import { useLoveInteractions } from "@/features/freebrainer/useLoveInteractions";
@@ -43,9 +45,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [user?.id]);
 
 
-  const isPro = userRole === 'pro';
-  const isPureBrainLover = userRole === 'brainlover' || userRole === 'caregiver';
-  const isFreeBrainer = !isPro && !isPureBrainLover;
+  const { navItems, isFreeBrainer, isPureBrainLover } = useNavItems();
 
   // Love badge — only for FreeBrainers, shows a pulsing dot when there's new love
   const { hasUnacknowledged: hasNewLove } = useLoveInteractions(
@@ -57,21 +57,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { hasUnread: hasUnreadSupport } = useBrainLoverSupportBadge(
     isPureBrainLover ? user?.id : undefined
   );
-
-  const navItems = isPro ? [
-    { name: t("nav.pro", "Pro Dashboard"), path: "/pro", icon: Activity },
-    { name: t("nav.wall", "Wall"), path: "/community", icon: Users },
-    { name: t("nav.profile", "Me"), path: "/profile", icon: User },
-  ] : isPureBrainLover ? [
-    { name: t("nav.blHome", "Home"), path: "/caregiver", icon: Activity },
-    { name: t("nav.blTracking", "Tracking"), path: "/updates", icon: ScrollText },
-    { name: t("nav.blProfile", "Profiles"), path: "/profile", icon: User },
-  ] : [
-    { name: t("nav.dashboard", "Dashboard"), path: "/overview", icon: LayoutDashboard },
-    { name: t("nav.love", "Love"), path: "/support", icon: Heart },
-    { name: t("nav.wall", "Wall"), path: "/community", icon: Users },
-    { name: t("nav.profile", "Me"), path: "/profile", icon: User },
-  ];
 
   const isOnboarding = location.pathname === '/onboarding';
   const showSidebar = !isOnboarding && isAdmin;
@@ -147,6 +132,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div>isProdHost: {String(isProdHost())}</div>
               <div>user.id: {user?.id ?? 'null'}</div>
               <div>userRole: {userRole ?? 'null'}</div>
+              {/* Decisive: "mock" means every read/write goes to localStorage
+                  and Supabase never sees it — SQL checks cannot pass here. */}
+              <div>dataMode: {isDevBypassMode() ? 'MOCK (localStorage — SQL will NOT change)' : 'Supabase (real)'}</div>
               <div>isFreebrainer: {String(userRole === 'freebrainer')}</div>
             </div>
           )}
@@ -302,6 +290,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     } else if (val === "pro") {
                       // B2B FreeBrain Pro account, not the legacy /pro dashboard
                       window.location.href = "/pro/account";
+                    } else if (val.startsWith("b2b_")) {
+                      // FreeBrain Pro roles — same destination, the guard and
+                      // nav are what change. Visual only: the DB row is not
+                      // created by previewing (docs/QA_ROLE_COVERAGE.md).
+                      window.location.href = "/pro/account";
                     } else if (val === "new_user") {
                       window.location.href = "/onboarding";
                     } else {
@@ -316,6 +309,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       <SelectItem value="freebrainer">{t("roles.freebrainer", "FreeBrainer")} (Dashboard)</SelectItem>
                       <SelectItem value="brainlover">{t("roles.brainlover", "BrainLover")} (Dashboard)</SelectItem>
                       <SelectItem value="pro">{t("roles.pro", "Pro")} (Dashboard)</SelectItem>
+                      <SelectItem value="b2b_director">{t("roles.b2b_director", "B2B Director")} (Pro)</SelectItem>
+                      <SelectItem value="b2b_faculty">{t("roles.b2b_faculty", "B2B Faculty")} (Pro)</SelectItem>
+                      <SelectItem value="b2b_trainer">{t("roles.b2b_trainer", "B2B Trainer")} (Pro)</SelectItem>
                       <SelectItem value="new_user">New User (Role Selection)</SelectItem>
                       <SelectItem value="onboarding_freebrainer">Test: FreeBrainer Onboarding</SelectItem>
                       <SelectItem value="onboarding_brainlover">Test: BrainLover Onboarding</SelectItem>

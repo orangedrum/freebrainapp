@@ -222,6 +222,8 @@
     "profile": "Me",
     "caregiver": "BrainLover Portal",
     "pro": "Professional Dashboard",
+    "b2bOrg": "Organization",
+    "b2bTeam": "Team",
     "adminDashboard": "Platform Admin",
     "roleTesting": "Role Testing"
   },

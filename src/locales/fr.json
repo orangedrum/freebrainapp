@@ -88,6 +88,8 @@
     "profile": "Moi",
     "caregiver": "Portail BrainLover",
     "pro": "Tableau de bord professionnel",
+    "b2bOrg": "Organisation",
+    "b2bTeam": "Équipe",
     "adminDashboard": "Administrateur de la plateforme",
     "roleTesting": "Test des rôles"
   },
