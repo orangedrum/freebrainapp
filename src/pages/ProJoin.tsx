@@ -25,19 +25,20 @@ import {
 export function ProJoin() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { refreshRole } = useAuth();
+  const { user, refreshRole } = useAuth();
 
   const [invites, setInvites] = useState<PendingInvite[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const viewerEmail = user?.email ?? "";
   const load = useCallback(async () => {
-    const result = await listMyPendingInvites();
+    const result = await listMyPendingInvites(viewerEmail);
     setInvites(result.invites);
     if (result.error) setErrorMessage(t("proJoin.loadFailed", "Could not load your invites."));
     setIsLoading(false);
-  }, [t]);
+  }, [viewerEmail, t]);
 
   useEffect(() => {
     void load();

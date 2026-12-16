@@ -177,8 +177,16 @@ export async function revokeOrgInvite(inviteId: string): Promise<InviteResult> {
  * Two plain queries, not a PostgREST embed — the dev-bypass mock client has
  * no join support, and an embed silently returns rows without the nested
  * object (the same bug documented in useCurrentOrg).
+ *
+ * The email filter is applied CLIENT-SIDE as well as by RLS. RLS scopes to the
+ * JWT email in production, but the mock has no RLS, and the caller's address
+ * is the same fact either way — so both clients behave identically (AGENTS.md
+ * §1, One Code Path) and one address can never see another's invitations.
  */
-export async function listMyPendingInvites(): Promise<{ invites: PendingInvite[]; error?: string }> {
+export async function listMyPendingInvites(viewerEmail: string): Promise<{ invites: PendingInvite[]; error?: string }> {
+  const viewer = viewerEmail.toLowerCase().trim();
+  if (!viewer) return { invites: [] };
+
   const { data, error } = await (supabase.from("org_invites") as any)
     .select("id, org_id, email, role, status, invited_by, created_at")
     .eq("status", "pending")
@@ -189,7 +197,9 @@ export async function listMyPendingInvites(): Promise<{ invites: PendingInvite[]
     return { invites: [], error: error.message };
   }
 
-  const invites = ((data ?? []) as InviteRow[]).map(toInvite);
+  const invites = ((data ?? []) as InviteRow[])
+    .map(toInvite)
+    .filter((invite) => invite.email.toLowerCase() === viewer);
   if (invites.length === 0) return { invites: [] };
 
   const orgIds = [...new Set(invites.map((invite) => invite.org_id))];

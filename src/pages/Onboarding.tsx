@@ -45,10 +45,14 @@ import { useLocationSearch } from "@/features/onboarding/useLocationSearch";
 import { useSpeak } from "@/features/onboarding/useSpeak";
 import { fetchInviteContextByEmail } from "@/lib/brainloverInvites";
 import { computeInviteIntent, type InviteKind } from "@/lib/inviteRouting";
+import { useProInviteRedirect } from "@/features/pro/org/useProInviteRedirect";
 
 export default function Onboarding() {
   const { t } = useTranslation();
   const { session, refreshRole, user, userRole, onboardingCompleted } = useAuth();
+  // A pending Pro seat routes to /pro/join from here, whatever host or path
+  // the magic link happened to land on — see useProInviteRedirect.
+  useProInviteRedirect();
   const { toast } = useToast();
   const speak = useSpeak();
   const { isProcessing: photoProcessing, handlePhotoUpload } = usePhotoUpload();

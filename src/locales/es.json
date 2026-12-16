@@ -205,8 +205,6 @@
     "wall": "Muro",
     "caregiver": "Portal BrainLover",
     "pro": "Panel profesional",
-    "b2bOrg": "Organización",
-    "b2bTeam": "Equipo",
     "adminDashboard": "Administrador de la plataforma",
     "roleTesting": "Prueba de roles"
   },
@@ -1715,6 +1713,6 @@
     "createCta": "Crear organización",
     "residentsTitle": "Residentes",
     "residentsEmpty": "Aún no hay residentes.",
-    "legacyLink": "Ir al panel Pro"
+    "legacyLink": "Herramientas del centro"
   }
 }

@@ -88,8 +88,6 @@
     "profile": "Eu",
     "caregiver": "Portal BrainLover",
     "pro": "Painel profissional",
-    "b2bOrg": "Organização",
-    "b2bTeam": "Equipa",
     "adminDashboard": "Administrador da plataforma",
     "roleTesting": "Teste de funções"
   },
@@ -1686,6 +1684,6 @@
     "createCta": "Criar organização",
     "residentsTitle": "Residentes",
     "residentsEmpty": "Ainda sem residentes.",
-    "legacyLink": "Ir para o painel Pro"
+    "legacyLink": "Ferramentas da unidade"
   }
 }

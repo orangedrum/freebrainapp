@@ -88,8 +88,6 @@
     "profile": "Moi",
     "caregiver": "Portail BrainLover",
     "pro": "Tableau de bord professionnel",
-    "b2bOrg": "Organisation",
-    "b2bTeam": "Équipe",
     "adminDashboard": "Administrateur de la plateforme",
     "roleTesting": "Test des rôles"
   },
@@ -1686,6 +1684,6 @@
     "createCta": "Créer une organisation",
     "residentsTitle": "Résidents",
     "residentsEmpty": "Pas encore de résidents.",
-    "legacyLink": "Aller au tableau de bord Pro"
+    "legacyLink": "Outils de l'établissement"
   }
 }

@@ -41,8 +41,9 @@ export function useNavItems(): NavState {
 
   const navItems: NavItem[] = isB2b
     ? [
-        { name: t("nav.b2bOrg", "Organization"), path: "/pro/account", icon: Building2 },
-        { name: t("nav.b2bTeam", "Team"), path: "/pro", icon: Users },
+        // ONE dashboard view. The legacy facility screens stay reachable from
+        // the link inside the dashboard — they are not a second destination.
+        { name: t("nav.dashboard", "Dashboard"), path: "/pro/account", icon: Building2 },
         { name: t("nav.profile", "Me"), path: "/profile", icon: User },
       ]
     : isPro
