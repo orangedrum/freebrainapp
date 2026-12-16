@@ -165,6 +165,14 @@ The docs previously described two of these. All five exist today and they are **
 
 **Known fork (accepted by decision 2026-12-11):** `/admin` renders on **C** while `admin-stats` authorizes on **A**. The two can diverge: lose the `admin` row and the page renders but every stat reports "Partial data"; gain the row and the Edge Function lets you through while the page says access required. We keep the fork deliberately — do not "fix" it without re-opening that decision.
 
+**Multi-role resolution (decision 2026-12-11):** when an account holds several `user_roles` rows, `admin` **always wins** — `AuthContext` finds the `admin` row first and ignores the rest. Consequence: an owner-admin who also holds `b2b_director` gets **admin** navigation, not director navigation, even though both rows exist.
+
+This is deliberate and is *not* to be "fixed" by reordering the resolution. Two reasons:
+1. The `admin` identity drives ~25 RLS policies. Letting a secondary role win the nav while RLS still answers to `admin` creates the exact "UI says one thing, data says another" split this file exists to prevent.
+2. **Seeing another role's view is the QA layer's job, not the resolver's.** That is what **"Dev: Preview Role"** (`dev_role_override`) is for, and the roadmap for making it show *real data and onboarding* rather than just nav — seeded accounts, not overrides — is `docs/QA_ROLE_COVERAGE.md`. Do not build mock-data logic into `AuthContext`.
+
+If a future need arises for "admin sees director nav", the answer is a **separate resolved role for display** (e.g. a `displayRole` alongside `userRole`), never a change to which role wins authorization.
+
 **Role preview (D) is a preview, not a permission change.** The sidebar menu labelled **"Dev: Preview Role"** changes a localStorage string so an admin can *see* each role's view. It never grants real authority, and it does not write to the database. Data fidelity of the preview is a known limitation — build real test accounts for anything beyond a visual check.
 
 ---

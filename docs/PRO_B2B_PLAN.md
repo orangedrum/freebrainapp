@@ -126,13 +126,16 @@ git push origin pro-b2b
 ### 2.1 [AI] Org creation UI
 **Prompt:** "Create org creation UI: `src/features/pro/org/OrgCreation.tsx` (facility name → `organizations` row + `org_memberships` director row → redirect to Pro dashboard). First screen of Pro onboarding. Use HSL tokens + shadcn."
 **Test criteria:**
-- [ ] `tsc --noEmit` + build clean; file < 300 lines
-- [ ] Submitting a facility name creates exactly ONE `organizations` row + ONE `org_memberships` row (check in SQL: `select * from org_memberships where role='b2b_director';`)
-- [ ] No hardcoded colors/strings (grep for `#`, `text-white`, bare English in JSX)
-- [ ] Arch check passes (imports only within `src/features/pro/` or `shared/`/`lib/`)
+- [x] `tsc --noEmit` + build clean; file < 300 lines (240)
+- [x] Submitting a facility name creates exactly ONE `organizations` row + ONE `org_memberships` row (verified 2026-12-11: `org_memberships` = 1 `b2b_director` row)
+- [x] No hardcoded colors/strings (grep for `#`, `text-white`, bare English in JSX)
+- [x] Arch check passes (imports only within `src/features/pro/` or `shared/`/`lib/`)
+
+> **Shipped 2026-12-11 with a fix:** the role self-heal now runs on mount (an existing org shows "opening your dashboard", not an empty Create form), and `upsertUserRole` lets an admin account *gain* `b2b_director` as a second row instead of refusing the write. `user_roles` is unique on `(user_id, role)`; the `admin` row is never modified.
 
 ### 2.2 [AI] Faculty invite flow
 **Prompt:** "Create faculty invite flow: `src/features/pro/org/FacultyInvite.tsx` (director enters email → invite → faculty accepts → `org_memberships` role=`b2b_faculty`). Adapt from existing `brainloverInvites.ts` patterns."
+**Status (2026-12-11): code complete — migration `64_org_invites.sql` (table + `accept_org_invite()` RPC), `orgInvites.ts`, `FacultyInvite.tsx`, `ProJoin.tsx` (route `/pro/join`), 2 new locale namespaces × 5 languages. SQL criteria below are verified in the 2.7 walkthrough.
 **Test criteria:**
 - [ ] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `b2b_faculty` (SQL check)
 - [ ] Faculty user sees ONLY their org's data (create a 2nd org in SQL → faculty sees zero rows from it)

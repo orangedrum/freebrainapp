@@ -15,24 +15,8 @@
  * Data is stored in localStorage under `dev_table_<tableName>` as JSON arrays.
  */
 
-// ── localStorage helpers ──
-
-function readTable(table: string): any[] {
-  const key = `dev_table_${table}`;
-  try {
-    return JSON.parse(localStorage.getItem(key) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function writeTable(table: string, rows: any[]): void {
-  localStorage.setItem(`dev_table_${table}`, JSON.stringify(rows));
-}
-
-function genId(): string {
-  return `dev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
+import { handleRpc } from "./mockRpc";
+import { readTable, writeTable, genId } from "./mockTables";
 
 // ── Query builder ──
 
@@ -305,57 +289,8 @@ export const mockSupabaseClient = {
     return new MockQueryBuilder(table);
   },
   auth: mockAuth,
-  // Mirrors the real RPCs from migrations 41 + 42.
-  rpc(name: string, params?: Record<string, unknown>) {
-    const searchProfiles = (limit: number) => {
-      const query = String(params?.search_query ?? "").trim().toLowerCase();
-      return readTable("profiles")
-        .filter((row) => {
-          if (!query) return false;
-          const name = String(row.display_name ?? "").toLowerCase();
-          const email = String(row.email ?? "").toLowerCase();
-          return name.includes(query) || email.includes(query);
-        })
-        .slice(0, limit)
-        .map((row) => ({
-          user_id: row.user_id,
-          display_name: row.display_name ?? null,
-          avatar_url: row.avatar_url ?? null,
-        }));
-    };
-
-    if (name === "search_profiles") {
-      return Promise.resolve({ data: searchProfiles(5), error: null });
-    }
-
-    if (name === "search_users_for_invite") {
-      const roles = readTable("user_roles");
-      const data = searchProfiles(8).map((row) => ({
-        ...row,
-        role: roles.find((r: any) => r.user_id === row.user_id)?.role ?? "freebrainer",
-      }));
-      return Promise.resolve({ data, error: null });
-    }
-
-    if (name === "lookup_user_by_email") {
-      const target = String(params?.target_email ?? "").trim().toLowerCase();
-      const roles = readTable("user_roles");
-      const row = readTable("profiles").find(
-        (r) => String(r.email ?? "").trim().toLowerCase() === target
-      );
-      const data = row
-        ? [{
-            user_id: row.user_id,
-            display_name: row.display_name ?? null,
-            avatar_url: row.avatar_url ?? null,
-            role: roles.find((r: any) => r.user_id === row.user_id)?.role ?? "freebrainer",
-          }]
-        : [];
-      return Promise.resolve({ data, error: null });
-    }
-
-    return Promise.resolve({ data: null, error: new Error(`Mock RPC not implemented: ${name}`) });
-  },
+  // RPC handlers live in mockRpc.ts — one concern per file (AGENTS.md §1).
+  rpc: handleRpc,
   channel: () => ({
     on: () => ({ subscribe: () => ({ unsubscribe: () => {} }) }),
     subscribe: () => ({ unsubscribe: () => {} }),

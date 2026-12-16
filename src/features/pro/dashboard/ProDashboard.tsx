@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BrainFactLoader } from "@/components/shared/BrainFactLoader";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
+import { FacultyInvite } from "@/features/pro/org/FacultyInvite";
 
 /**
  * Pro dashboard — the landing screen after org creation (`/pro/account`).
@@ -67,6 +68,10 @@ export function ProDashboard() {
           </p>
         </CardContent>
       </Card>
+
+      {/* Seat invites (step 2.2). Renders null for non-directors — the
+          panel's reads are RLS-scoped to is_org_director anyway. */}
+      <FacultyInvite />
     </div>
   );
 }

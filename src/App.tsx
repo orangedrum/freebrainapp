@@ -18,6 +18,7 @@ import BrainLoverProDashboard from "./pages/BrainLoverProDashboard";
 import RoleTesting from "./pages/RoleTesting";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import { OrgCreation } from "./features/pro/org/OrgCreation";
+import { ProJoin } from "./pages/ProJoin";
 import { ProDashboard } from "./features/pro/dashboard/ProDashboard";
 import JoinTeam from "./pages/JoinTeam";
 import NotFound from "./pages/NotFound";
@@ -145,6 +146,16 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <OrgCreation />
+              </ProtectedRoute>
+            }
+          />
+          {/* Invitee acceptance (step 2.2). ProtectedRoute, NOT ProGuard: the
+              invitee holds no b2b_* role until accept_org_invite() writes it. */}
+          <Route
+            path="/pro/join"
+            element={
+              <ProtectedRoute>
+                <ProJoin />
               </ProtectedRoute>
             }
           />
