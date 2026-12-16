@@ -16,8 +16,6 @@ import { getOtpRedirectUrl } from "@/lib/otpRedirect";
 import { isDevBypassMode } from "@/lib/devBypass";
 import type { InviteKind } from "@/lib/inviteRouting";
 
-const PROD_JOIN_URL = "https://app.freethebrains.com/join";
-
 export interface InviteContext {
   patientId: string | null;
   caregiverId: string;
@@ -94,10 +92,11 @@ export interface JoinLinkParams {
  * kind/patient the invitee would fall into the wrong onboarding.
  */
 export function buildJoinLink(params: JoinLinkParams): string {
-  // Default to the CURRENT origin (same host as the email OTP redirect) so a
-  // copied link exercises the same deployment the inviter is on — never a
-  // statically hardcoded branch. Explicit baseUrl still overrides.
-  const base = params.baseUrl || (typeof window !== "undefined" ? window.location.origin : PROD_JOIN_URL);
+  // Default to the guarded auth origin (current host when it is on the
+  // Supabase allowlist, production otherwise — see otpRedirect.ts) so a copied
+  // link exercises the same deployment the inviter is on and never carries a
+  // host Supabase would reject. Explicit baseUrl still overrides.
+  const base = params.baseUrl || getOtpRedirectUrl("");
   const q = new URLSearchParams();
   if (params.teamId) q.set("team_id", params.teamId);
   if (params.patientId) q.set("patient_id", params.patientId);

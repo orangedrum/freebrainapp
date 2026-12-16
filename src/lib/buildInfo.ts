@@ -25,7 +25,8 @@ function computeBuildId(): string {
 
 export const FB_BUILD_ID: string = computeBuildId();
 
-const PROD_HOSTS = new Set(["app.freethebrains.com", "freebrain.app", "www.freebrain.app"]);
+/** Exported for `otpRedirect.ts`, which must know production to guard auth links. */
+export const PROD_HOSTS = new Set(["app.freethebrains.com", "freebrain.app", "www.freebrain.app"]);
 
 /**
  * True on the production domain. The footer build stamp renders everywhere

@@ -11,6 +11,7 @@ import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
+import { getOtpRedirectUrl } from "@/lib/otpRedirect";
 
 export interface InviteRow {
   email: string;
@@ -74,7 +75,7 @@ export function useBulkInvite(caregiverId: string) {
         const { error } = await supabase.auth.signInWithOtp({
           email: row.email.trim(),
           options: {
-            emailRedirectTo: `${window.location.origin}/join?caregiver_id=${caregiverId}&role=caregiver`,
+            emailRedirectTo: getOtpRedirectUrl(`/join?caregiver_id=${caregiverId}&role=caregiver`),
             shouldCreateUser: true,
           },
         });

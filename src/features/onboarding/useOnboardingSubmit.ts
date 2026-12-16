@@ -17,6 +17,7 @@
 
 import { useState, useCallback } from "react";
 import { supabase, safeSupabaseQuery } from "@/lib/supabase";
+import { getOtpRedirectUrl } from "@/lib/otpRedirect";
 import { getAvatarUrl } from "@/lib/avatar";
 import { setWellnessParams } from "@/lib/symptomStorage";
 import { upsertUserRole } from "@/lib/userRole";
@@ -307,7 +308,7 @@ export function useOnboardingSubmit({
             await supabase.auth.signInWithOtp({
               email: s.brainLoverEmail,
               options: {
-                emailRedirectTo: `${window.location.origin}/join?patient_id=${session.user.id}&role=caregiver`,
+                emailRedirectTo: getOtpRedirectUrl(`/join?patient_id=${session.user.id}&role=caregiver`),
                 shouldCreateUser: true,
               },
             });
@@ -709,7 +710,7 @@ export function useOnboardingSubmit({
             const { error: inviteError } = await supabase.auth.signInWithOtp({
               email: s.patientEmail.trim(),
               options: {
-                emailRedirectTo: `${window.location.origin}/join?caregiver_id=${session.user.id}&role=freebrainer`,
+                emailRedirectTo: getOtpRedirectUrl(`/join?caregiver_id=${session.user.id}&role=freebrainer`),
                 shouldCreateUser: true,
               },
             });

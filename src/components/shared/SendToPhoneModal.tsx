@@ -18,6 +18,7 @@ import QRCode from "qrcode";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
+import { getOtpRedirectUrl } from "@/lib/otpRedirect";
 
 interface SendToPhoneModalProps {
   isOpen: boolean;
@@ -37,9 +38,10 @@ export const SendToPhoneModal: React.FC<SendToPhoneModalProps> = ({
 
   // Generate the QR code URL — a fresh magic link that will authenticate on the phone.
   // The ?install=1 param triggers the install prompt on the phone after auth.
-  // Uses the CURRENT origin (localhost/preview/production) so testing always
-  // lands on the build that sent the link — never a hardcoded branch.
-  const appUrl = window.location.origin;
+  // Goes through getOtpRedirectUrl: current origin when it is on the Supabase
+  // allowlist, production otherwise — never a hardcoded branch, never a host
+  // Supabase would reject at verify time.
+  const appUrl = getOtpRedirectUrl("");
   const qrLinkUrl = `${appUrl}?install=1&email=${encodeURIComponent(userEmail)}`;
 
   // Render a real, scannable QR code to the canvas.

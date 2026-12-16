@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+import { getOtpRedirectUrl } from "@/lib/otpRedirect";
 
 export default function Auth() {
   const { t } = useTranslation();
@@ -29,8 +30,9 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      // Always use current origin for redirect — all environments are whitelisted in Supabase
-      let redirectTo = window.location.origin;
+      // Single source of truth for auth redirects: current origin when it is
+      // on the Supabase allowlist, production otherwise (see otpRedirect.ts).
+      let redirectTo = getOtpRedirectUrl("");
       const pendingInvite = sessionStorage.getItem('pendingInvite');
       
       if (pendingInvite) {
@@ -42,7 +44,7 @@ export default function Auth() {
           if (invite.patientId) params.append('patient_id', invite.patientId);
           if (invite.role) params.append('role', invite.role);
           
-          redirectTo = `${window.location.origin}/join?${params.toString()}`;
+          redirectTo = getOtpRedirectUrl(`/join?${params.toString()}`);
         } catch (e) {
           console.error("Failed to parse pending invite", e);
         }
