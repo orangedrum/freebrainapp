@@ -1680,6 +1680,31 @@
     "submit": "Criar organização",
     "errorPrefix": "Não foi possível criar a organização:"
   },
+  "proResident": {
+    "addBtn": "Adicionar residente",
+    "nameLabel": "Nome",
+    "namePlaceholder": "Nome completo do residente",
+    "nameRequired": "Insira o nome do residente.",
+    "conditionsLabel": "Condições",
+    "conditionsPlaceholder": "Condições (opcional)",
+    "locationLabel": "Localização",
+    "locationPlaceholder": "Localização (opcional)",
+    "addFailed": "Não foi possível adicionar o residente. Tente novamente.",
+    "cancel": "Cancelar",
+    "loading": "Carregando residentes…",
+    "checkedToday": "Registrado hoje",
+    "notCheckedToday": "Ainda não registrado"
+  },
+  "proCheckin": {
+    "title": "Registrar um check-in",
+    "subtitle": "Você se move com o residente — registre-o para hoje.",
+    "selectLabel": "Residente",
+    "selectPlaceholder": "Selecione um residente",
+    "noResidents": "Adicione um residente antes de registrar check-ins.",
+    "record": "Registrar check-in",
+    "recorded": "Check-in de {{name}} registrado — {{count}} pontos.",
+    "recordFailed": "Não foi possível registrar o check-in. Tente novamente."
+  },
   "proDash": {
     "noOrg": "Ainda não tem uma organização.",
     "createCta": "Criar organização",

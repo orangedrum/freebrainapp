@@ -1678,6 +1678,31 @@
     "submit": "Create organization",
     "errorPrefix": "Could not create organization:"
   },
+  "proResident": {
+    "addBtn": "Add resident",
+    "nameLabel": "Name",
+    "namePlaceholder": "Resident's full name",
+    "nameRequired": "Enter the resident's name.",
+    "conditionsLabel": "Conditions",
+    "conditionsPlaceholder": "Conditions (optional)",
+    "locationLabel": "Location",
+    "locationPlaceholder": "Location (optional)",
+    "addFailed": "Could not add the resident. Try again.",
+    "cancel": "Cancel",
+    "loading": "Loading residents…",
+    "checkedToday": "Checked in today",
+    "notCheckedToday": "Not checked in yet"
+  },
+  "proCheckin": {
+    "title": "Record a check-in",
+    "subtitle": "You move with the resident — record it for today.",
+    "selectLabel": "Resident",
+    "selectPlaceholder": "Select a resident",
+    "noResidents": "Add a resident before recording check-ins.",
+    "record": "Record check-in",
+    "recorded": "Checked in {{name}} — {{count}} points.",
+    "recordFailed": "Could not record the check-in. Try again."
+  },
   "proDash": {
     "noOrg": "You don't have an organization yet.",
     "createCta": "Create organization",

@@ -206,9 +206,16 @@ class MockQueryBuilder {
     // ── UPSERT ──
     if (this.upsertData) {
       const data = Array.isArray(this.upsertData) ? this.upsertData : [this.upsertData];
-      const conflictCol = this.upsertOnConflict || "id";
+      // onConflict may be a COLUMN LIST ("managed_freebrainer_id,checkin_date"
+      // — the managed_checkins UNIQUE pair). Match on EVERY column: the old
+      // single-key lookup evaluated `undefined === undefined` for comma keys
+      // and clobbered row 0 (latent for pushSubscriptions, hit by proxy check-in).
+      const conflictCols = (this.upsertOnConflict || "id")
+        .split(",")
+        .map((col) => col.trim())
+        .filter(Boolean);
       for (const d of data) {
-        const existingIdx = rows.findIndex((r) => r[conflictCol] === d[conflictCol]);
+        const existingIdx = rows.findIndex((r) => conflictCols.every((col) => r[col] === d[col]));
         if (existingIdx >= 0) {
           rows[existingIdx] = { ...rows[existingIdx], ...d };
         } else {

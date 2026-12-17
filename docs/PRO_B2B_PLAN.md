@@ -28,6 +28,11 @@
 
 ---
 
+> **Status snapshot (2026-12-16, plan-vs-codebase audit):**
+> **Phase 1 — done except manual 1.6.** Migrations 55–62 all present; `featureFlags.ts` (28 ln), `ProGuard.tsx` (54 ln), arch-check green; `AdminDashboard.tsx` (73 ln <150) + `admin-stats` Edge Function; `motion` + `react-confetti` installed; `BrainAvatar.tsx` scaffolded (132 ln). Unconfirmed: **1.6** (owner sees `/admin`, test FreeBrainer blocked); 1.8's checkbox is stale — everything is pushed.
+> **Phase 2 — active: 2.1 ✅ 2.2 ✅ · 2.3/2.4/2.5 built 2026-12-16 evening (validation checkboxes below still open) · 2.6 blocked · 2.7 half-walked.** 2.2 verified end-to-end 2026-12-16 (see its note). **2.3** — `ManagedFreeBrainerForm` + `useOrgResidents` (`src/features/pro/residents/`) insert org-scoped `managed_freebrainers` rows via migration 62's `org_id` — extends the existing table, no new table, no `auth.users` entry. **2.4** — `ProDashboard` composes `ResidentsSection` (per-resident status badge from today's `managed_checkins`) + `PointsSummaryCard` (SUM `points_earned`); data hooks `useOrgResidents`/`useOrgCheckins` own the queries; every file ≤300 ln. **2.5** — `ProxyCheckIn` (`src/features/pro/checkin/`) upserts `managed_checkins` on UNIQUE(`managed_freebrainer_id`,`checkin_date`) with `checked_by` = faculty, +10 pts; fixed a latent mock-client bug where composite `onConflict` keys clobbered row 0. Dev-bypass preview: `seedDevProTables` (`src/lib/devBypassProSeed.ts`) gives Preview Role a full Pro screen (org + 2 residents + check-ins) and `seedMockTables` no longer wipes Pro-created residents on startup. **2.6** — zero `motion`/confetti usage anywhere in `src/`; BrainAvatar is rendered by nothing (own file + CSS only); blocked on the 14 designer SVGs (manual #6). **2.7** — director → org → invite → faculty accept ✅ (2026-12-16); the faculty walk-through with residents + proxy check-in is unblocked now that 2.3/2.5 are built.
+> **Phases 3–6 — untouched (not yet reached).** `src/hooks/useCelebration.ts` (referenced by 3.1) does not exist; no Stripe/PromoteKit Edge Functions (5 functions exist, none billing); no `src/features/pro/stripe/`; **`mockTables.ts` has zero Pro tables** — dev-bypass on a Pro screen will 400 (open 5.1); `proIsolation.test.ts` covers flags + role gate only (no two-org RLS test yet); no `games` category in locales; Pro onboarding = `B2bWelcome` placeholder — the real wizard is **6.3**, which is also where the faculty-onboarding quality complaint lands.
+
 ## Phase 1 — Foundation (Days 1–3)
 
 **Goal:** Schema + scaffolding + minimal admin. Everything else builds on this.
@@ -135,7 +140,8 @@ git push origin pro-b2b
 
 ### 2.2 [AI] Faculty invite flow
 **Prompt:** "Create faculty invite flow: `src/features/pro/org/FacultyInvite.tsx` (director enters email → invite → faculty accepts → `org_memberships` role=`b2b_faculty`). Adapt from existing `brainloverInvites.ts` patterns."
-**Status (2026-12-11): code complete — migration `64_org_invites.sql` (table + `accept_org_invite()` RPC), `orgInvites.ts`, `FacultyInvite.tsx`, `ProJoin.tsx` (route `/pro/join`), 2 new locale namespaces × 5 languages. SQL criteria below are verified in the 2.7 walkthrough.
+**Status (2026-12-11): code complete — migration `64_org_invites.sql` (table + `accept_org_invite()` RPC), `orgInvites.ts`, `FacultyInvite.tsx`, `ProJoin.tsx` (route `/pro/join`), 2 new locale namespaces × 5 languages. Invite/accept SQL criteria verified 2026-12-16 (below); the remaining criteria are verified in the 2.7 walkthrough.
+**Status (2026-12-16 evening):** invite acceptance **verified end-to-end** with a real second account — magic link carried `redirect_to=…/pro/join`, session established, `accept_org_invite()` succeeded after **migration 65** (enum/text cast: `user_roles.role` is the enum `user_role` while `org_invites.role` is TEXT — the error was `operator does not exist: user_role = text`, made visible by putting the RPC error on screen in `ProJoin`). SQL confirms: invite `status=accepted` + `accepted_at` set · invitee `user_roles` = `user`,`b2b_faculty` · `org_memberships` = `b2b_faculty` active. Remaining 2.2 checkboxes: two-org isolation test (cheap — do next); billing-UI block (no billing UI exists yet — retest in Phase 4).
 **Status (2026-12-16):** member onboarding added — `B2bWelcome.tsx` (org context → how-it-works placeholder) at `/pro/account/welcome`, reached automatically from `ProJoin` and from `ProDashboard` when unseen. `AuthContext` now treats a `b2b_*` role as onboarding-complete (no consumer profile exists for a Pro seat; without this every Pro member bounced into consumer role selection on their first nav click).
 **External dependency — Supabase → Authentication → URL Configuration (verified from dashboard export 2026-12-16):**
 - **Site URL was set to the deprecated `https://freebrain-m-21be7110.vibepreview.com`** — the single most dangerous setting: any redirect Supabase rejects falls back to it. Must be `https://app.freethebrains.com`.
@@ -143,7 +149,7 @@ git push origin pro-b2b
 - vibepreview.com entries (Site URL + 3 redirect URLs) are deprecated and must be deleted; the deprecated deployment itself must be unpublished (its build bounces visitors to `app.freethebrains.com/onboarding` — this repo never contained a cross-origin navigation, verified by `git log -G` across all history).
 - **Code-side guard:** `getOtpRedirectUrl()` is now the single source of truth for every `emailRedirectTo`; it collapses any host outside the allowlist (prod, `*.vercel.app`, `*.freethebrains.com`, localhost) to production and logs `[FB-DEBUG]`. Invite recovery regardless of landing host: `useProInviteRedirect`.
 **Test criteria:**
-- [ ] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `b2b_faculty` (SQL check)
+- [x] Invite for an email creates a pending invite row; accepting creates `org_memberships` with role `b2b_faculty` (SQL check — verified 2026-12-16)
 - [ ] Faculty user sees ONLY their org's data (create a 2nd org in SQL → faculty sees zero rows from it)
 - [ ] Faculty cannot reach billing UI (navigating to it → blocked by `ProGuard`/role check)
 

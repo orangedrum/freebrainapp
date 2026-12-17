@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
+import { isDevBypassMode } from "@/lib/devBypass";
+import { seedDevProTables } from "@/lib/devBypassProSeed";
 
 /** The signed-in user's active organization, flattened for display. */
 export interface CurrentOrg {
@@ -49,6 +51,10 @@ export function useCurrentOrg() {
       setIsLoading(false);
       return;
     }
+
+    // Dev-bypass only: make sure the preview org exists before reading it —
+    // same sanctioned seeding pattern as useBrainLoverData → seedDevCaregiverLinks.
+    if (isDevBypassMode()) seedDevProTables();
 
     setIsLoading(true);
     try {

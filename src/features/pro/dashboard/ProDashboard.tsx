@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
-import { Users, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
 import { hasSeenB2bWelcome } from "@/features/pro/onboarding/b2bWelcomeFlag";
 import { FacultyInvite } from "@/features/pro/org/FacultyInvite";
+import { useOrgResidents } from "@/features/pro/residents/useOrgResidents";
+import { useOrgCheckins } from "@/features/pro/checkin/useOrgCheckins";
+import { ResidentsSection } from "@/features/pro/dashboard/ResidentsSection";
+import { PointsSummaryCard } from "@/features/pro/dashboard/PointsSummaryCard";
+import { ProxyCheckIn } from "@/features/pro/checkin/ProxyCheckIn";
 
 /**
  * Pro dashboard — the landing screen after org creation (`/pro/account`).
  *
- * Phase 2.1 ships the shell: which org am I, and what role do I hold.
- * Step 2.4 adds the residents list + statuses and the org points summary,
- * reusing `daily_checkins` / `managed_checkins` — no data logic here yet.
+ * Composes Phase 2's core surfaces: org header (2.1), points summary +
+ * resident roster with today's status (2.4), add-resident form (2.3, inside
+ * ResidentsSection), proxy check-in (2.5) and seat invites (2.2). Data hooks
+ * live in their feature folders — this file holds no query logic.
  *
  * Gated by ProGuard (a `b2b_*` role, or Platform Admin) — see App.tsx.
  * Subscription-status gating activates in Phase 4 (billing wiring).
@@ -24,6 +30,12 @@ export function ProDashboard() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { org, isLoading } = useCurrentOrg();
+  const { residents, isLoading: isLoadingResidents, addResident } = useOrgResidents(
+    org?.id ?? null
+  );
+  const { totalPoints, checkinCount, checkedInTodayIds, recordCheckIn } = useOrgCheckins(
+    org?.id ?? null
+  );
 
   if (isLoading && !org) {
     return <BrainFactLoader isLoading={isLoading} />;
@@ -64,19 +76,16 @@ export function ProDashboard() {
         <LegacyProLink />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            {t("proDash.residentsTitle", "Residents")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {t("proDash.residentsEmpty", "No residents yet.")}
-          </p>
-        </CardContent>
-      </Card>
+      <PointsSummaryCard totalPoints={totalPoints} checkinCount={checkinCount} />
+
+      <ResidentsSection
+        residents={residents}
+        isLoading={isLoadingResidents}
+        checkedInTodayIds={checkedInTodayIds}
+        onAdd={addResident}
+      />
+
+      <ProxyCheckIn residents={residents} recordCheckIn={recordCheckIn} />
 
       {/* Seat invites (step 2.2). Renders null for non-directors — the
           panel's reads are RLS-scoped to is_org_director anyway. */}

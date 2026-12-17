@@ -1680,6 +1680,31 @@
     "submit": "Organisation erstellen",
     "errorPrefix": "Organisation konnte nicht erstellt werden:"
   },
+  "proResident": {
+    "addBtn": "Bewohner hinzufügen",
+    "nameLabel": "Name",
+    "namePlaceholder": "Vollständiger Name des Bewohners",
+    "nameRequired": "Gib den Namen des Bewohners ein.",
+    "conditionsLabel": "Erkrankungen",
+    "conditionsPlaceholder": "Erkrankungen (optional)",
+    "locationLabel": "Ort",
+    "locationPlaceholder": "Ort (optional)",
+    "addFailed": "Bewohner konnte nicht hinzugefügt werden. Versuche es erneut.",
+    "cancel": "Abbrechen",
+    "loading": "Bewohner werden geladen…",
+    "checkedToday": "Heute eingecheckt",
+    "notCheckedToday": "Noch nicht eingecheckt"
+  },
+  "proCheckin": {
+    "title": "Check-in eintragen",
+    "subtitle": "Du bewegst dich mit dem Bewohner — trage es für heute ein.",
+    "selectLabel": "Bewohner",
+    "selectPlaceholder": "Bewohner auswählen",
+    "noResidents": "Füge zuerst einen Bewohner hinzu, bevor du Check-ins einträgst.",
+    "record": "Check-in eintragen",
+    "recorded": "{{name}} eingecheckt — {{count}} Punkte.",
+    "recordFailed": "Check-in konnte nicht eingetragen werden. Versuche es erneut."
+  },
   "proDash": {
     "noOrg": "Sie haben noch keine Organisation.",
     "createCta": "Organisation erstellen",

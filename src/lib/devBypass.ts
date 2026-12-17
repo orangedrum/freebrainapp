@@ -13,7 +13,10 @@
  * Every data hook should check isDevBypassUser() before hitting Supabase.
  */
 
-const DEV_USER_ID = "dev-user-id";
+import { readTable } from "./mockTables";
+
+/** Fake dev-bypass user id. Exported for `devBypassProSeed`. */
+export const DEV_USER_ID = "dev-user-id";
 const DEV_CHECKIN_KEY = "fb_dev_checkin_today";
 
 // Mock patient IDs used when admin proxies as a BrainLover.
@@ -202,7 +205,14 @@ export function seedMockTables(): void {
       } catch (e) {}
     }
   }
-  localStorage.setItem("dev_table_managed_freebrainers", JSON.stringify(managed));
+  // Preserve FreeBrain Pro (org-scoped) residents: this seed translates legacy
+  // CONSUMER sub-accounts, and a wholesale overwrite wiped rows created on the
+  // Pro dashboard the next time a BrainLover preview or cache-wipe ran it.
+  const priorProResidents = readTable("managed_freebrainers").filter((r) => r?.org_id);
+  localStorage.setItem(
+    "dev_table_managed_freebrainers",
+    JSON.stringify([...managed, ...priorProResidents])
+  );
 
   // ── teams ──
   const teamRaw = localStorage.getItem(`dev_team_${DEV_USER_ID}`);
