@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <g stroke="hsl(var(--foreground))" stroke-width="3" fill="none">
+    <rect x="35" y="47" width="26" height="22" rx="3"/>
+    <rect x="67" y="47" width="26" height="22" rx="3"/>
+    <path d="M61 58 h6"/>
+  </g>
+</svg>

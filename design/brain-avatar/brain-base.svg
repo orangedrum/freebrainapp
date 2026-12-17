@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="62" rx="46" ry="40" fill="hsl(var(--brand-pink))"/>
+  <path d="M64 24 v76" stroke="hsl(var(--brand-accent))" stroke-width="3" stroke-linecap="round" opacity="0.6" fill="none"/>
+  <path d="M30 48 q10 8 4 18" stroke="hsl(var(--brand-accent))" stroke-width="3" stroke-linecap="round" opacity="0.45" fill="none"/>
+  <path d="M98 48 q-10 8 -4 18" stroke="hsl(var(--brand-accent))" stroke-width="3" stroke-linecap="round" opacity="0.45" fill="none"/>
+</svg>

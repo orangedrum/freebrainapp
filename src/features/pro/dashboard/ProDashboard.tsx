@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
+import { motion, type MotionProps } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BrainFactLoader } from "@/components/shared/BrainFactLoader";
+import { BrainAvatar } from "@/components/shared/BrainAvatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
 import { hasSeenB2bWelcome } from "@/features/pro/onboarding/b2bWelcomeFlag";
@@ -16,12 +18,24 @@ import { PointsSummaryCard } from "@/features/pro/dashboard/PointsSummaryCard";
 import { ProxyCheckIn } from "@/features/pro/checkin/ProxyCheckIn";
 
 /**
+ * Staggered spring entrance for dashboard sections (plan 2.6 Motion).
+ * Typed as MotionProps so the spring `type` literal never widens.
+ */
+const sectionEnter = (index: number): MotionProps => ({
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+  transition: { type: "spring", stiffness: 260, damping: 26, delay: index * 0.07 },
+});
+
+/**
  * Pro dashboard — the landing screen after org creation (`/pro/account`).
  *
- * Composes Phase 2's core surfaces: org header (2.1), points summary +
- * resident roster with today's status (2.4), add-resident form (2.3, inside
- * ResidentsSection), proxy check-in (2.5) and seat invites (2.2). Data hooks
- * live in their feature folders — this file holds no query logic.
+ * Composes Phase 2's core surfaces: org header with the BrainAvatar (2.1 +
+ * 2.6 — awake once any resident checked in today), points summary + resident
+ * roster with today's status (2.4), add-resident form (2.3, inside
+ * ResidentsSection), proxy check-in (2.5) and seat invites (2.2). Sections
+ * spring in staggered (Motion). Data hooks live in their feature folders —
+ * this file holds no query logic.
  *
  * Gated by ProGuard (a `b2b_*` role, or Platform Admin) — see App.tsx.
  * Subscription-status gating activates in Phase 4 (billing wiring).
@@ -66,30 +80,45 @@ export function ProDashboard() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-heading font-bold">{org.name}</h1>
-          <Badge variant="secondary" className="mt-1">
-            {t(`roles.${org.role}`, org.role)}
-          </Badge>
+      <motion.div {...sectionEnter(0)} className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <BrainAvatar
+            state={checkedInTodayIds.size > 0 ? "awake" : "sleeping"}
+            accessories={["glasses-round", "crown"]}
+            size={56}
+          />
+          <div>
+            <h1 className="text-3xl font-heading font-bold">{org.name}</h1>
+            <Badge variant="secondary" className="mt-1">
+              {t(`roles.${org.role}`, org.role)}
+            </Badge>
+          </div>
         </div>
         <LegacyProLink />
-      </div>
+      </motion.div>
 
-      <PointsSummaryCard totalPoints={totalPoints} checkinCount={checkinCount} />
+      <motion.div {...sectionEnter(1)}>
+        <PointsSummaryCard totalPoints={totalPoints} checkinCount={checkinCount} />
+      </motion.div>
 
-      <ResidentsSection
-        residents={residents}
-        isLoading={isLoadingResidents}
-        checkedInTodayIds={checkedInTodayIds}
-        onAdd={addResident}
-      />
+      <motion.div {...sectionEnter(2)}>
+        <ResidentsSection
+          residents={residents}
+          isLoading={isLoadingResidents}
+          checkedInTodayIds={checkedInTodayIds}
+          onAdd={addResident}
+        />
+      </motion.div>
 
-      <ProxyCheckIn residents={residents} recordCheckIn={recordCheckIn} />
+      <motion.div {...sectionEnter(3)}>
+        <ProxyCheckIn residents={residents} recordCheckIn={recordCheckIn} />
+      </motion.div>
 
       {/* Seat invites (step 2.2). Renders null for non-directors — the
           panel's reads are RLS-scoped to is_org_director anyway. */}
-      <FacultyInvite />
+      <motion.div {...sectionEnter(4)}>
+        <FacultyInvite />
+      </motion.div>
     </div>
   );
 }

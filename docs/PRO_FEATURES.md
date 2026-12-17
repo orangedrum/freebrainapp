@@ -211,6 +211,53 @@
 - **Accessories:** SVG layers toggled by props
 - Bundle: ~3–5KB SVG
 
+### SVG asset inventory (manual #6 — designer deliverable, defined 2026-12-16)
+
+14 assets, one layer per file, kebab-case. Drop them in `design/brain-avatar/`;
+integration converts each file to an inline `<g>` layer inside `BrainAvatar.tsx`.
+
+| # | File | Layer |
+|---|---|---|
+| 1 | `brain-base.svg` | Brain silhouette + fold lines (replaces the placeholder ellipse) |
+| 2 | `face-awake-eyes.svg` | Two open eyes (awake) |
+| 3 | `face-awake-mouth.svg` | Smile (awake) |
+| 4 | `face-sleep-eyes.svg` | Closed-eye curves (sleeping) |
+| 5 | `face-sleep-mouth.svg` | Small o mouth (sleeping) |
+| 6 | `face-sleep-zzz.svg` | Zzz, vector paths (sleeping) |
+| 7 | `acc-glasses-round.svg` | Accessory |
+| 8 | `acc-glasses-square.svg` | Accessory |
+| 9 | `acc-cap.svg` | Accessory |
+| 10 | `acc-beanie.svg` | Accessory |
+| 11 | `acc-bowtie.svg` | Accessory |
+| 12 | `acc-headphones.svg` | Accessory |
+| 13 | `acc-party-hat.svg` | Accessory |
+| 14 | `acc-crown.svg` | Accessory |
+
+Accessory slots are swappable — the filename minus `acc-` becomes the
+`accessories={["glasses-round", …]}` prop value.
+
+**Formatting contract (hard rules):**
+1. `viewBox="0 0 128 128"` on every file; each layer drawn in its FINAL
+   position on this shared canvas (paste-in-place overlay). Landmarks: body
+   center ~(64, 62), eyes ~y58 at x48/x80, mouth ~y74–76, crown zone y≈16–40.
+2. Root: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` —
+   no `width`/`height`, no `<style>`, no `<defs>`/`<use>` (id collisions when
+   several avatars render on one page), no external references.
+3. **HSL tokens only — no hex, no named colors** (files are inlined into JSX,
+   so CSS custom properties resolve). Allowed: `hsl(var(--brand-pink))`,
+   `hsl(var(--brand-accent))`, `hsl(var(--brand-primary))`,
+   `hsl(var(--brand-primary-hover))`, `hsl(var(--foreground))`,
+   `hsl(var(--muted-foreground))`, `hsl(var(--gold))`.
+4. No fonts: any text (Zzz) must be outlined to paths.
+5. No animation inside files (float = `.fb-float` CSS; springs = Motion).
+6. Pure vector: no `<image>`, no base64 raster, no blur filters (mid-tier
+   phone perf criterion).
+7. Strokes: `stroke-width="3"`, `stroke-linecap="round"` (matches the
+   placeholder at this canvas size).
+8. Budget: ≤ ~500B per file, ~5KB total — strip editor metadata
+   (comments, `<desc>`, `sodipodi`, editor namespaces).
+9. No `<title>`/`<desc>` — accessibility is handled by the component wrapper.
+
 ### Animation stack
 | Library | Bundle | Use |
 |---|---|---|

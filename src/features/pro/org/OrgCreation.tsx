@@ -10,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { upsertUserRole } from "@/lib/userRole";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
+import { OrgCelebration } from "@/features/pro/onboarding/OrgCelebration";
+import { motion } from "motion/react";
 
 /** Matches the CHECK constraint on org_memberships.role (migrations 63a/63b). */
 const DIRECTOR_ROLE = "b2b_director";
@@ -44,7 +46,17 @@ export function OrgCreation() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRepairing, setIsRepairing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
   const didRepairRef = useRef(false);
+  const navTimerRef = useRef<number | null>(null);
+
+  // Never navigate on an unmounted timer (user closes the tab mid-confetti).
+  useEffect(
+    () => () => {
+      if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+    },
+    []
+  );
 
   const trimmedName = facilityName.trim();
   const canSubmit = !!user && !!trimmedName && !isSubmitting && !isResolvingOrg;
@@ -119,7 +131,11 @@ export function OrgCreation() {
       // ProGuard reads `userRole` out of context — without this refresh a
       // director whose role just changed bounces straight back here.
       await refreshRole();
-      navigate("/pro/account");
+      // Confetti first, dashboard next (plan 2.6): the celebration is visible
+      // for a beat, then the timer navigates — fired from this event handler
+      // exactly once per created org.
+      setShowCelebration(true);
+      navTimerRef.current = window.setTimeout(() => navigate("/pro/account"), 1500);
     } catch (err) {
       // Fail loud: without this the UI shows the message but the console stays
       // empty, which made the step-2.1 "nothing in console" report unanswerable.
@@ -184,7 +200,12 @@ export function OrgCreation() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 pb-20">
+    <motion.div
+      className="mx-auto max-w-lg space-y-6 pb-20"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 260, damping: 24 }}
+    >
       <div className="flex items-center gap-3">
         <Building2 className="h-8 w-8 text-primary" />
         <div>
@@ -235,6 +256,8 @@ export function OrgCreation() {
           </form>
         </CardContent>
       </Card>
-    </div>
+
+      {showCelebration && <OrgCelebration />}
+    </motion.div>
   );
 }
