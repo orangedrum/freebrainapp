@@ -73,9 +73,13 @@ export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>{t("adminDash.orgsTitle", "Organizations")}</CardTitle>
-          <Button size="sm" className="gap-1" onClick={() => setIsAddDialogOpen(true)}>
+          <Button
+            size="sm"
+            onClick={() => setIsAddDialogOpen(true)}
+            aria-label={t("adminFacility.open", "Add facility with director")}
+            title={t("adminFacility.open", "Add facility with director")}
+          >
             <Plus className="h-4 w-4" />
-            {t("adminFacility.open", "Add facility with director")}
           </Button>
         </CardHeader>
         <CardContent>
