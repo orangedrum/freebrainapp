@@ -108,6 +108,7 @@ async function deleteOwnedOrgs(serviceClient: ServiceClient, orgIds: string[]): 
   const residents = await countOf("managed_freebrainers", "org_id");
   const checkins = await countOf("managed_checkins", "org_id");
   await serviceClient.from("managed_checkins").delete().in("org_id", orgIds);
+  await serviceClient.from("caregiver_links").delete().in("org_id", orgIds); // org-owned resident links — no ghost rows
   await serviceClient.from("managed_freebrainers").delete().in("org_id", orgIds);
   await serviceClient.from("org_invites").delete().in("org_id", orgIds);
   // memberships / subscriptions / invoices / credits cascade on the org row.

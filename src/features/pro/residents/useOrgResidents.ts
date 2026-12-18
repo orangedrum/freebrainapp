@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { createManagedLink } from "@/lib/caregiverLink";
 import { useAuth } from "@/contexts/AuthContext";
 
 /** One org-scoped managed FreeBrainer, flattened for the residents list. */
@@ -66,22 +67,39 @@ export function useOrgResidents(orgId: string | null) {
     void fetchResidents();
   }, [fetchResidents]);
 
-  /** Insert one resident for the current org. Returns success, after refetching. */
+  /**
+   * Insert one resident for the current org. Returns success, after refetching.
+   *
+   * A managed FreeBrainer is always TWO rows (see lib/caregiverLink.ts): the
+   * resident itself, then the `caregiver_links` row that makes it show up as
+   * a Linked FreeBrainer / Sub-Account everywhere the app reads links.
+   * Without the second row the resident exists only on this org dashboard.
+   */
   const addResident = useCallback(
     async (input: ResidentInput): Promise<boolean> => {
       if (!orgId || !user) return false;
-      const { error } = await supabase.from("managed_freebrainers").insert({
-        org_id: orgId,
-        managed_by: user.id,
-        display_name: input.display_name.trim(),
-        conditions: input.conditions.trim() || null,
-        location: input.location.trim() || null,
-        avatar_url: "",
-      });
-      if (error) {
-        console.warn("[FB-DEBUG] addResident failed:", error.message);
+      const { data: created, error } = await supabase
+        .from("managed_freebrainers")
+        .insert({
+          org_id: orgId,
+          managed_by: user.id,
+          display_name: input.display_name.trim(),
+          conditions: input.conditions.trim() || null,
+          location: input.location.trim() || null,
+          avatar_url: "",
+        })
+        .select("id")
+        .single();
+      if (error || !created) {
+        console.warn(
+          "[FB-DEBUG] addResident failed:",
+          error?.message ?? "no row returned"
+        );
         return false;
       }
+      // Second row: link the resident to the adder (org-tagged so delete_org
+      // purges it). Non-fatal on failure — the resident itself already exists.
+      await createManagedLink(user.id, created.id, { orgId });
       await fetchResidents();
       return true;
     },

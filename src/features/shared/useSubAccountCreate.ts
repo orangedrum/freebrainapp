@@ -6,6 +6,7 @@ import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
+import { createManagedLink } from "@/lib/caregiverLink";
 import { isDevBypassUser, createDevSubAccount } from "@/lib/devBypass";
 import { getAvatarUrl } from "@/lib/avatar";
 
@@ -159,11 +160,7 @@ export function useSubAccountCreate(caregiverId: string) {
 
       const patientId = (managed as any).id;
 
-      await (supabase.from("caregiver_links") as any).insert({
-        caregiver_id: caregiverId,
-        patient_id: patientId,
-        status: "managed",
-      });
+      await createManagedLink(caregiverId, patientId);
 
       await ensureSameTeam(caregiverId, patientId);
 

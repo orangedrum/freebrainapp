@@ -23,6 +23,7 @@ import { Volume2, ChevronRight, ArrowLeft, UserPlus, Search, Mail, Loader2, Chec
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
+import { createManagedLink } from "@/lib/caregiverLink";
 import { getAvatarUrl } from "@/lib/avatar";
 import { isDevBypassUser, createDevSubAccount } from "@/lib/devBypass";
 import { useLocationSearch } from "@/features/onboarding/useLocationSearch";
@@ -121,17 +122,10 @@ export const BLStepConnectFreeBrainer: React.FC<BLStepConnectFreeBrainerProps> =
       if (error) throw error;
       if (!managed) throw new Error("Failed to create managed FreeBrainer");
 
-      // Link to caregiver with management_mode
-      const { error: linkErr } = await supabase
-        .from("caregiver_links")
-        .insert({
-          caregiver_id: caregiverId,
-          patient_id: (managed as any).id,
-          status: "managed",
-          management_mode: "manage",
-        } as any);
-
-      if (linkErr) console.warn("Caregiver link error (non-fatal):", linkErr.message);
+      // Link to caregiver with management_mode (shared writer, lib/caregiverLink)
+      await createManagedLink(caregiverId, (managed as any).id, {
+        managementMode: "manage",
+      });
 
       // Auto-team integration
       await ensureSameTeam(caregiverId, (managed as any).id);
