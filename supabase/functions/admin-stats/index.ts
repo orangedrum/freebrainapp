@@ -160,7 +160,7 @@ Deno.serve(async (req: Request) => {
       {
         usersByRole: [...roleCounts.entries()].map(([role, count]) => ({ role, count })),
         totals: {
-          users: usersPage.ok ? usersPage.value.length : null,
+          users: users.length,
           profiles: profileCount.ok ? profileCount.count : null,
           organizations: orgs.ok ? orgs.value.length : null,
           activeSubscriptions,

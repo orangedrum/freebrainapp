@@ -10,8 +10,7 @@ import { getRoleLocaleKey } from "@/lib/userDirectory";
 import type { AdminStats } from "@/features/admin/useAdminStats";
 import { AddFacilityDialog } from "@/features/admin/AddFacilityDialog";
 import { AdminUserActions } from "@/features/admin/AdminUserActions";
-import { FacilityAccessUrl } from "@/features/admin/FacilityAccessUrl";
-import { facilityAccessUrl } from "@/features/admin/provisionFacility";
+import { AdminOrgActions } from "@/features/admin/AdminOrgActions";
 
 interface Props {
   stats: AdminStats;
@@ -26,7 +25,8 @@ interface Props {
  * paginated) with per-row resend / change-email / delete (AdminUserActions,
  * backed by the manage-users Edge Function). Search is client-side over the
  * full list — the product-shift filter pattern, no extra round trip.
- * Organizations card: provision button + each facility's access URL.
+ * Organizations card: provision button (+), each facility's path hint in
+ * the header, and per-row rename / delete (AdminOrgActions).
  */
 export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
   const { t } = useTranslation();
@@ -109,7 +109,11 @@ export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle>{t("adminDash.orgsTitle", "Organizations")}</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            {t("adminDash.orgsTitle", "Organizations")}
+            {/* The facility path — admins know what it means; no per-row links. */}
+            <span className="text-xs font-normal text-muted-foreground">/pro/account</span>
+          </CardTitle>
           <Button
             size="sm"
             onClick={() => setIsAddDialogOpen(true)}
@@ -127,18 +131,17 @@ export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
           ) : (
             <ul className="space-y-2">
               {stats.orgs.map((org) => (
-                <li key={org.id} className="flex flex-col gap-2 rounded-lg border border-border/50 px-3 py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium">{org.name}</span>
+                <li key={org.id} className="flex items-center justify-between gap-2 rounded-lg border border-border/50 px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-medium">{org.name}</span>
                     <Badge
                       variant={org.subscription_status === "active" ? "default" : "secondary"}
-                      className="text-[10px]"
+                      className="shrink-0 text-[10px]"
                     >
                       {org.subscription_status}
                     </Badge>
                   </div>
-                  {/* The director's access URL — hand this to the facility. */}
-                  <FacilityAccessUrl url={facilityAccessUrl()} compact />
+                  <AdminOrgActions orgId={org.id} name={org.name} onChanged={onFacilityProvisioned} />
                 </li>
               ))}
             </ul>

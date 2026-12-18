@@ -1774,5 +1774,24 @@
     "confirmDelete": "Löschen",
     "deleteTitle": "Dieses Konto löschen?",
     "deleteDesc": "Alles, was ihnen gehört, wird ebenfalls entfernt: Einrichtungen, Bewohner, Check-ins und Rollen. Dies kann nicht rückgängig gemacht werden. Plattform-Administratoren und Ihr eigenes Konto sind geschützt."
+  },
+  "adminOrgOps": {
+    "rename": "Einrichtung umbenennen",
+    "renameTitle": "Einrichtung umbenennen",
+    "renameDesc": "Der neue Name erscheint überall, wo diese Einrichtung angezeigt wird.",
+    "newName": "Name der Einrichtung",
+    "renamed": "Einrichtung umbenannt.",
+    "renameFailed": "Die Einrichtung konnte nicht umbenannt werden.",
+    "delete": "Einrichtung löschen",
+    "deleteTitle": "Diese Einrichtung löschen?",
+    "deleteDesc": "Auch deren Bewohner, Check-ins und Einladungen werden entfernt. Dies kann nicht rückgängig gemacht werden. Die Logins bleiben erhalten — löschen Sie diese Konten über die Benutzerliste.",
+    "deleting": "Wird gelöscht…",
+    "confirmDelete": "Löschen",
+    "deleted": "Einrichtung gelöscht.",
+    "deletedDetail": "{{residents}} Bewohner und {{checkins}} Check-ins wurden mitgelöscht. Die Logins bleiben erhalten.",
+    "deleteFailed": "Diese Einrichtung konnte nicht gelöscht werden.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "nameRequired": "Geben Sie einen Namen für die Einrichtung ein."
   }
 }

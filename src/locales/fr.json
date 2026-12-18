@@ -1774,5 +1774,24 @@
     "confirmDelete": "Supprimer",
     "deleteTitle": "Supprimer ce compte ?",
     "deleteDesc": "Tout ce qu'il possède est aussi supprimé : établissements, résidents, check-ins et rôles. Action irréversible. Les administrateurs de la plateforme et votre propre compte sont protégés."
+  },
+  "adminOrgOps": {
+    "rename": "Renommer l'établissement",
+    "renameTitle": "Renommer l'établissement",
+    "renameDesc": "Le nouveau nom apparaît partout où cet établissement est affiché.",
+    "newName": "Nom de l'établissement",
+    "renamed": "Établissement renommé.",
+    "renameFailed": "Impossible de renommer cet établissement.",
+    "delete": "Supprimer l'établissement",
+    "deleteTitle": "Supprimer cet établissement ?",
+    "deleteDesc": "Ses résidents, check-ins et invitations sont aussi supprimés. Action irréversible. Les connexions sont conservées — supprimez ces comptes depuis la liste des utilisateurs.",
+    "deleting": "Suppression…",
+    "confirmDelete": "Supprimer",
+    "deleted": "Établissement supprimé.",
+    "deletedDetail": "{{residents}} résidents et {{checkins}} check-ins supprimés avec lui. Les connexions sont conservées.",
+    "deleteFailed": "Impossible de supprimer cet établissement.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "nameRequired": "Saisissez un nom pour l'établissement."
   }
 }

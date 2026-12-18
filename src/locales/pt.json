@@ -1774,5 +1774,24 @@
     "confirmDelete": "Eliminar",
     "deleteTitle": "Eliminar esta conta?",
     "deleteDesc": "Tudo o que ela possui também é eliminado: instalações, residentes, check-ins e papéis. Não pode ser desfeito. Os administradores da plataforma e a sua própria conta estão protegidos."
+  },
+  "adminOrgOps": {
+    "rename": "Renomear instalação",
+    "renameTitle": "Renomear instalação",
+    "renameDesc": "O novo nome aparece em todo o lugar onde esta instalação é mostrada.",
+    "newName": "Nome da instalação",
+    "renamed": "Instalação renomeada.",
+    "renameFailed": "Não foi possível renomear a instalação.",
+    "delete": "Eliminar instalação",
+    "deleteTitle": "Eliminar esta instalação?",
+    "deleteDesc": "Os residentes, check-ins e convites também são removidos. Não pode ser desfeito. Os acessos são mantidos — elimine essas contas na lista de utilizadores.",
+    "deleting": "A eliminar…",
+    "confirmDelete": "Eliminar",
+    "deleted": "Instalação eliminada.",
+    "deletedDetail": "{{residents}} residentes e {{checkins}} check-ins eliminados com ela. Os acessos são mantidos.",
+    "deleteFailed": "Não foi possível eliminar essa instalação.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "nameRequired": "Introduza um nome para a instalação."
   }
 }

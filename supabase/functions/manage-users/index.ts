@@ -15,6 +15,10 @@
 //                                     facilities (residents, check-ins,
 //                                     invites, org row) + roles + profile
 //                                     + the auth account
+//   rename_org    { org_id, name }    platform admin → rename a facility
+//   delete_org    { org_id }          platform admin → facility + residents
+//                                     + check-ins + invites; member logins
+//                                     are KEPT (delete them via delete_user)
 //
 // Safety rails (all actions): caller must be authenticated; admin actions
 // require the 'admin' role; nobody can delete their own account; platform
@@ -233,6 +237,30 @@ Deno.serve(async (req: Request) => {
         { deleted: true, orgs: orgIds.length, residents, checkins },
         { headers: corsHeaders }
       );
+    }
+
+    if (action === "rename_org") {
+      if (!caller.isAdmin) return fail("Platform admin only", 403);
+      const orgId = String(body?.org_id ?? "");
+      const name = String(body?.name ?? "").trim();
+      if (!orgId) return fail("Facility id is required", 400);
+      if (!name) return fail("A facility name is required", 400);
+      const { error } = await serviceClient.from("organizations").update({ name }).eq("id", orgId);
+      if (error) return fail(error.message, 500);
+      return Response.json({ updated: true, name }, { headers: corsHeaders });
+    }
+
+    if (action === "delete_org") {
+      if (!caller.isAdmin) return fail("Platform admin only", 403);
+      const orgId = String(body?.org_id ?? "");
+      if (!orgId) return fail("Facility id is required", 400);
+      const { data: org } = await serviceClient.from("organizations").select("id").eq("id", orgId).maybeSingle();
+      if (!org) return fail("Facility not found", 404);
+      // Members keep their logins (their accounts are managed separately via
+      // delete_user) — deleteOwnedOrgs cascades their memberships away with
+      // the org row.
+      const { residents, checkins } = await deleteOwnedOrgs(serviceClient, [orgId]);
+      return Response.json({ deleted: true, residents, checkins }, { headers: corsHeaders });
     }
 
     return fail(`Unknown action: ${action}`, 400);

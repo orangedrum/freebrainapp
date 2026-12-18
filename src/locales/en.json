@@ -1772,5 +1772,24 @@
     "confirmDelete": "Delete",
     "deleteTitle": "Delete this account?",
     "deleteDesc": "Everything they own is removed too: facilities, residents, check-ins and roles. This cannot be undone. Platform admins and your own account are protected."
+  },
+  "adminOrgOps": {
+    "rename": "Rename facility",
+    "renameTitle": "Rename facility",
+    "renameDesc": "The new name appears everywhere this facility is shown.",
+    "newName": "Facility name",
+    "renamed": "Facility renamed.",
+    "renameFailed": "Could not rename the facility.",
+    "delete": "Delete facility",
+    "deleteTitle": "Delete this facility?",
+    "deleteDesc": "Its residents, check-ins and invites are removed too. This cannot be undone. Member logins are kept — delete those accounts from the Users panel.",
+    "deleting": "Deleting…",
+    "confirmDelete": "Delete",
+    "deleted": "Facility deleted.",
+    "deletedDetail": "{{residents}} residents and {{checkins}} check-ins removed with it. Member logins are kept.",
+    "deleteFailed": "Could not delete that facility.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "nameRequired": "Enter a facility name."
   }
 }

@@ -1803,5 +1803,24 @@
     "confirmDelete": "Eliminar",
     "deleteTitle": "¿Eliminar esta cuenta?",
     "deleteDesc": "Todo lo que posee también se elimina: centros, residentes, registros y roles. Esto no se puede deshacer. Los administradores de la plataforma y tu propia cuenta están protegidos."
+  },
+  "adminOrgOps": {
+    "rename": "Renombrar centro",
+    "renameTitle": "Renombrar centro",
+    "renameDesc": "El nuevo nombre aparece en todas partes donde se muestre este centro.",
+    "newName": "Nombre del centro",
+    "renamed": "Centro renombrado.",
+    "renameFailed": "No se pudo renombrar el centro.",
+    "delete": "Eliminar centro",
+    "deleteTitle": "¿Eliminar este centro?",
+    "deleteDesc": "También se eliminan sus residentes, registros e invitaciones. Esto no se puede deshacer. Los accesos se conservan — elimina esas cuentas desde la lista de usuarios.",
+    "deleting": "Eliminando…",
+    "confirmDelete": "Eliminar",
+    "deleted": "Centro eliminado.",
+    "deletedDetail": "{{residents}} residentes y {{checkins}} registros eliminados con él. Los accesos se conservan.",
+    "deleteFailed": "No se pudo eliminar ese centro.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "nameRequired": "Introduce un nombre para el centro."
   }
 }

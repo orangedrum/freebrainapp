@@ -80,6 +80,19 @@ export async function deleteAdminUser(userId: string): Promise<ManagedResponse> 
   return callManageUsers({ action: "delete_user", user_id: userId });
 }
 
+/** Rename a facility (platform admin). */
+export async function renameAdminOrg(orgId: string, name: string): Promise<ManagedResponse> {
+  return callManageUsers({ action: "rename_org", org_id: orgId, name });
+}
+
+/**
+ * Delete a facility with its residents, check-ins and invites (platform
+ * admin). Member logins are kept — remove them from the Users panel.
+ */
+export async function deleteAdminOrg(orgId: string): Promise<ManagedResponse> {
+  return callManageUsers({ action: "delete_org", org_id: orgId });
+}
+
 /**
  * Re-send a magic sign-in link to any account — the same GoTrue email
  * delivery the app already uses everywhere (orgInvites.ts). No account is
