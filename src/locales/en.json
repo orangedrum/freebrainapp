@@ -1589,14 +1589,17 @@
     "todayCheckins": "Check-ins today",
     "managedCheckins": "Managed check-ins",
     "warnings": "Partial data:",
-    "recentUsers": "Recent users",
     "noUsers": "No users found.",
     "colEmail": "Email",
     "colRole": "Role",
     "colCreated": "Joined",
     "orgsTitle": "Organizations",
     "noOrgs": "No organizations yet.",
-    "notAuthorized": "Platform Admin access required."
+    "notAuthorized": "Platform Admin access required.",
+    "usersTitle": "Users",
+    "searchUsers": "Search by email…",
+    "noSearchResults": "No users match your search.",
+    "colActions": "Actions"
   },
   "brainAvatar": {
     "awake": "Awake brain avatar",
@@ -1733,5 +1736,41 @@
     "accessUrl": "Access URL",
     "copyUrl": "Copy link",
     "copied": "Copied!"
+  },
+  "orgMembers": {
+    "title": "Facility members",
+    "subtitle": "Everyone with a login to this facility. Removing a seat also removes their login when this is their only facility.",
+    "loading": "Loading members…",
+    "empty": "No members yet.",
+    "remove": "Remove member",
+    "confirmTitle": "Remove this member?",
+    "confirmDesc": "They lose access to this facility immediately. If this is their only facility and they have no personal account, their login is deleted too.",
+    "cancel": "Cancel",
+    "removing": "Removing…",
+    "confirm": "Remove",
+    "removed": "Member removed.",
+    "removeFailed": "Could not remove that member."
+  },
+  "adminUserOps": {
+    "resent": "Sign-in email sent.",
+    "resendFailed": "Could not send the email.",
+    "invalidEmail": "Enter a valid email address.",
+    "emailUpdated": "Email updated.",
+    "emailUpdateFailed": "Could not update the email.",
+    "deleted": "Account deleted.",
+    "deletedDetail": "{{orgs}} facilities, {{residents}} residents and {{checkins}} check-ins removed with it.",
+    "deleteFailed": "Could not delete that account.",
+    "resend": "Resend sign-in email",
+    "changeEmail": "Change email",
+    "delete": "Delete account",
+    "changeEmailTitle": "Change email",
+    "changeEmailDesc": "The account will sign in with the new address.",
+    "newEmail": "New email",
+    "cancel": "Cancel",
+    "save": "Save",
+    "deleting": "Deleting…",
+    "confirmDelete": "Delete",
+    "deleteTitle": "Delete this account?",
+    "deleteDesc": "Everything they own is removed too: facilities, residents, check-ins and roles. This cannot be undone. Platform admins and your own account are protected."
   }
 }

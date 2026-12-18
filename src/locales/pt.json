@@ -1591,14 +1591,17 @@
     "todayCheckins": "Check-ins de hoje",
     "managedCheckins": "Check-ins geridos",
     "warnings": "Dados parciais:",
-    "recentUsers": "Utilizadores recentes",
     "noUsers": "Nenhum utilizador encontrado.",
     "colEmail": "E-mail",
     "colRole": "Função",
     "colCreated": "Juntou-se",
     "orgsTitle": "Organizações",
     "noOrgs": "Ainda sem organizações.",
-    "notAuthorized": "É necessário acesso de administrador da plataforma."
+    "notAuthorized": "É necessário acesso de administrador da plataforma.",
+    "usersTitle": "Utilizadores",
+    "searchUsers": "Pesquisar por e-mail…",
+    "noSearchResults": "Nenhum utilizador corresponde à sua pesquisa.",
+    "colActions": "Ações"
   },
   "brainAvatar": {
     "awake": "Avatar de cérebro acordado",
@@ -1735,5 +1738,41 @@
     "accessUrl": "URL de acesso",
     "copyUrl": "Copiar link",
     "copied": "Copiado!"
+  },
+  "orgMembers": {
+    "title": "Membros da instalação",
+    "subtitle": "Todos os que têm acesso a esta instalação. Remover um lugar remove também o acesso se for a sua única instalação.",
+    "loading": "A carregar membros…",
+    "empty": "Ainda sem membros.",
+    "remove": "Remover membro",
+    "confirmTitle": "Remover este membro?",
+    "confirmDesc": "Perde o acesso a esta instalação de imediato. Se esta for a sua única instalação e não tiver conta pessoal, o acesso também é eliminado.",
+    "cancel": "Cancelar",
+    "removing": "A remover…",
+    "confirm": "Remover",
+    "removed": "Membro removido.",
+    "removeFailed": "Não foi possível remover esse membro."
+  },
+  "adminUserOps": {
+    "resent": "E-mail de acesso enviado.",
+    "resendFailed": "Não foi possível enviar o e-mail.",
+    "invalidEmail": "Introduza um e-mail válido.",
+    "emailUpdated": "E-mail atualizado.",
+    "emailUpdateFailed": "Não foi possível atualizar o e-mail.",
+    "deleted": "Conta eliminada.",
+    "deletedDetail": "{{orgs}} instalações, {{residents}} residentes e {{checkins}} check-ins eliminados com ela.",
+    "deleteFailed": "Não foi possível eliminar essa conta.",
+    "resend": "Reenviar e-mail de acesso",
+    "changeEmail": "Alterar e-mail",
+    "delete": "Eliminar conta",
+    "changeEmailTitle": "Alterar e-mail",
+    "changeEmailDesc": "A conta inicia sessão com o novo endereço.",
+    "newEmail": "Novo e-mail",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "deleting": "A eliminar…",
+    "confirmDelete": "Eliminar",
+    "deleteTitle": "Eliminar esta conta?",
+    "deleteDesc": "Tudo o que ela possui também é eliminado: instalações, residentes, check-ins e papéis. Não pode ser desfeito. Os administradores da plataforma e a sua própria conta estão protegidos."
   }
 }

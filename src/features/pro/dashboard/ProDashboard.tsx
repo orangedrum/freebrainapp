@@ -16,6 +16,7 @@ import { useOrgCheckins } from "@/features/pro/checkin/useOrgCheckins";
 import { ResidentsSection } from "@/features/pro/dashboard/ResidentsSection";
 import { PointsSummaryCard } from "@/features/pro/dashboard/PointsSummaryCard";
 import { ProxyCheckIn } from "@/features/pro/checkin/ProxyCheckIn";
+import { OrgMembers } from "@/features/pro/org/OrgMembers";
 
 /**
  * Staggered spring entrance for dashboard sections (plan 2.6 Motion).
@@ -114,10 +115,14 @@ export function ProDashboard() {
         <ProxyCheckIn residents={residents} recordCheckIn={recordCheckIn} />
       </motion.div>
 
-      {/* Seat invites (step 2.2). Renders null for non-directors — the
-          panel's reads are RLS-scoped to is_org_director anyway. */}
+      {/* Seat invites (step 2.2) + the seat list with removal (ROLES.md §3)
+          — both director-only; FacultyInvite/OrgMembers render null otherwise. */}
       <motion.div {...sectionEnter(4)}>
         <FacultyInvite />
+      </motion.div>
+
+      <motion.div {...sectionEnter(5)}>
+        <OrgMembers />
       </motion.div>
     </div>
   );

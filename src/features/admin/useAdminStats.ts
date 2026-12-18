@@ -13,7 +13,7 @@ export interface AdminStats {
     managedCheckins: number | null;
   };
   orgs: { id: string; name: string; subscription_status: string; created_at: string }[];
-  recentUsers: { id: string; email: string; roles: string[]; created_at: string }[];
+  users: { id: string; email: string; roles: string[]; created_at: string }[];
   recentCheckins: { user_id: string; checkin_date: string; created_at: string }[];
   warnings: string[];
 }

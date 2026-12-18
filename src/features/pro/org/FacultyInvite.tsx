@@ -46,6 +46,12 @@ export function FacultyInvite() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
+  // Capability gate (docs/ROLES.md §3): only directors add seats — the
+  // org_invites INSERT policy is is_org_director, so a non-director's form
+  // could only ever fail. Trainer is ✅ in the matrix but has no flow yet and
+  // would hit the same RLS wall; revisit when trainer onboarding lands.
+  const canInvite = org?.role === "b2b_director";
+
   const loadInvites = useCallback(async (orgId: string) => {
     const result = await listOrgInvites(orgId);
     setInvites(result.invites);
@@ -53,12 +59,12 @@ export function FacultyInvite() {
   }, []);
 
   useEffect(() => {
-    if (!org) return;
+    if (!org || !canInvite) return;
     setIsLoading(true);
     void loadInvites(org.id);
-  }, [org, loadInvites]);
+  }, [org, canInvite, loadInvites]);
 
-  if (!org) return null;
+  if (!org || !canInvite) return null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

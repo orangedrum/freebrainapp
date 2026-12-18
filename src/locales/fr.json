@@ -1591,14 +1591,17 @@
     "todayCheckins": "Check-ins du jour",
     "managedCheckins": "Check-ins gérés",
     "warnings": "Données partielles :",
-    "recentUsers": "Utilisateurs récents",
     "noUsers": "Aucun utilisateur trouvé.",
     "colEmail": "E-mail",
     "colRole": "Rôle",
     "colCreated": "Inscrit le",
     "orgsTitle": "Organisations",
     "noOrgs": "Pas encore d'organisations.",
-    "notAuthorized": "Accès administrateur de la plateforme requis."
+    "notAuthorized": "Accès administrateur de la plateforme requis.",
+    "usersTitle": "Utilisateurs",
+    "searchUsers": "Rechercher par e-mail…",
+    "noSearchResults": "Aucun utilisateur ne correspond à votre recherche.",
+    "colActions": "Actions"
   },
   "brainAvatar": {
     "awake": "Avatar de cerveau éveillé",
@@ -1735,5 +1738,41 @@
     "accessUrl": "URL d'accès",
     "copyUrl": "Copier le lien",
     "copied": "Copié !"
+  },
+  "orgMembers": {
+    "title": "Membres de l'établissement",
+    "subtitle": "Toutes les personnes ayant un accès à cet établissement. Retirer un siège supprime aussi leur connexion si c'est leur seul établissement.",
+    "loading": "Chargement des membres…",
+    "empty": "Pas encore de membres.",
+    "remove": "Retirer le membre",
+    "confirmTitle": "Retirer ce membre ?",
+    "confirmDesc": "Il perd l'accès à cet établissement immédiatement. Si c'est son seul établissement et qu'il n'a pas de compte personnel, sa connexion est aussi supprimée.",
+    "cancel": "Annuler",
+    "removing": "Retrait…",
+    "confirm": "Retirer",
+    "removed": "Membre retiré.",
+    "removeFailed": "Impossible de retirer ce membre."
+  },
+  "adminUserOps": {
+    "resent": "E-mail de connexion envoyé.",
+    "resendFailed": "Impossible d'envoyer l'e-mail.",
+    "invalidEmail": "Saisissez une adresse e-mail valide.",
+    "emailUpdated": "E-mail mis à jour.",
+    "emailUpdateFailed": "Impossible de mettre à jour l'e-mail.",
+    "deleted": "Compte supprimé.",
+    "deletedDetail": "{{orgs}} établissements, {{residents}} résidents et {{checkins}} check-ins supprimés avec lui.",
+    "deleteFailed": "Impossible de supprimer ce compte.",
+    "resend": "Renvoyer l'e-mail de connexion",
+    "changeEmail": "Changer l'e-mail",
+    "delete": "Supprimer le compte",
+    "changeEmailTitle": "Changer l'e-mail",
+    "changeEmailDesc": "Le compte se connectera avec la nouvelle adresse.",
+    "newEmail": "Nouvel e-mail",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "deleting": "Suppression…",
+    "confirmDelete": "Supprimer",
+    "deleteTitle": "Supprimer ce compte ?",
+    "deleteDesc": "Tout ce qu'il possède est aussi supprimé : établissements, résidents, check-ins et rôles. Action irréversible. Les administrateurs de la plateforme et votre propre compte sont protégés."
   }
 }

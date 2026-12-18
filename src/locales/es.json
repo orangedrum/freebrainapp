@@ -1620,14 +1620,17 @@
     "todayCheckins": "Check-ins de hoy",
     "managedCheckins": "Check-ins gestionados",
     "warnings": "Datos parciales:",
-    "recentUsers": "Usuarios recientes",
     "noUsers": "No se encontraron usuarios.",
     "colEmail": "Correo",
     "colRole": "Rol",
     "colCreated": "Se unió",
     "orgsTitle": "Organizaciones",
     "noOrgs": "Aún no hay organizaciones.",
-    "notAuthorized": "Se requiere acceso de administrador de la plataforma."
+    "notAuthorized": "Se requiere acceso de administrador de la plataforma.",
+    "usersTitle": "Usuarios",
+    "searchUsers": "Buscar por correo…",
+    "noSearchResults": "Ningún usuario coincide con tu búsqueda.",
+    "colActions": "Acciones"
   },
   "brainAvatar": {
     "awake": "Avatar de cerebro despierto",
@@ -1764,5 +1767,41 @@
     "accessUrl": "URL de acceso",
     "copyUrl": "Copiar enlace",
     "copied": "¡Copiado!"
+  },
+  "orgMembers": {
+    "title": "Miembros del centro",
+    "subtitle": "Todos los que tienen acceso a este centro. Al quitar una plaza también se elimina su acceso si este es su único centro.",
+    "loading": "Cargando miembros…",
+    "empty": "Aún no hay miembros.",
+    "remove": "Quitar miembro",
+    "confirmTitle": "¿Quitar a este miembro?",
+    "confirmDesc": "Perderá el acceso a este centro de inmediato. Si este es su único centro y no tiene cuenta personal, también se eliminará su acceso.",
+    "cancel": "Cancelar",
+    "removing": "Quitando…",
+    "confirm": "Quitar",
+    "removed": "Miembro quitado.",
+    "removeFailed": "No se pudo quitar a ese miembro."
+  },
+  "adminUserOps": {
+    "resent": "Correo de acceso enviado.",
+    "resendFailed": "No se pudo enviar el correo.",
+    "invalidEmail": "Introduce un correo electrónico válido.",
+    "emailUpdated": "Correo actualizado.",
+    "emailUpdateFailed": "No se pudo actualizar el correo.",
+    "deleted": "Cuenta eliminada.",
+    "deletedDetail": "{{orgs}} centros, {{residents}} residentes y {{checkins}} registros eliminados con ella.",
+    "deleteFailed": "No se pudo eliminar esa cuenta.",
+    "resend": "Reenviar correo de acceso",
+    "changeEmail": "Cambiar correo",
+    "delete": "Eliminar cuenta",
+    "changeEmailTitle": "Cambiar correo",
+    "changeEmailDesc": "La cuenta iniciará sesión con la nueva dirección.",
+    "newEmail": "Nuevo correo",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "deleting": "Eliminando…",
+    "confirmDelete": "Eliminar",
+    "deleteTitle": "¿Eliminar esta cuenta?",
+    "deleteDesc": "Todo lo que posee también se elimina: centros, residentes, registros y roles. Esto no se puede deshacer. Los administradores de la plataforma y tu propia cuenta están protegidos."
   }
 }

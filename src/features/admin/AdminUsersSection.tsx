@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { getRoleLocaleKey } from "@/lib/userDirectory";
 import type { AdminStats } from "@/features/admin/useAdminStats";
 import { AddFacilityDialog } from "@/features/admin/AddFacilityDialog";
+import { AdminUserActions } from "@/features/admin/AdminUserActions";
 import { FacilityAccessUrl } from "@/features/admin/FacilityAccessUrl";
 import { facilityAccessUrl } from "@/features/admin/provisionFacility";
 
@@ -17,35 +19,67 @@ interface Props {
   onFacilityProvisioned: () => void;
 }
 
-/** Recent users (with roles) and the organization list. */
+/**
+ * AdminUsersSection — the platform admin's user management + organizations.
+ *
+ * Users card: searchable list of EVERY account (admin-stats v2 returns all,
+ * paginated) with per-row resend / change-email / delete (AdminUserActions,
+ * backed by the manage-users Edge Function). Search is client-side over the
+ * full list — the product-shift filter pattern, no extra round trip.
+ * Organizations card: provision button + each facility's access URL.
+ */
 export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
   const { t } = useTranslation();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const query = search.trim().toLowerCase();
+  const visibleUsers = query
+    ? stats.users.filter((user) => user.email.toLowerCase().includes(query))
+    : stats.users;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>{t("adminDash.recentUsers", "Recent users")}</CardTitle>
+          <CardTitle>{t("adminDash.usersTitle", "Users")}</CardTitle>
         </CardHeader>
-        <CardContent>
-          {stats.recentUsers.length === 0 ? (
+        <CardContent className="space-y-3">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("adminDash.searchUsers", "Search by email…")}
+              aria-label={t("adminDash.searchUsers", "Search by email…")}
+              className="pl-8"
+            />
+          </div>
+
+          {stats.users.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("adminDash.noUsers", "No users found.")}</p>
+          ) : visibleUsers.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t("adminDash.noSearchResults", "No users match your search.")}
+            </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[420px] overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border/50 text-left">
-                    <th className="py-2 pr-4 font-medium">{t("adminDash.colEmail", "Email")}</th>
-                    <th className="py-2 pr-4 font-medium">{t("adminDash.colRole", "Role")}</th>
-                    <th className="py-2 font-medium">{t("adminDash.colCreated", "Joined")}</th>
+                    <th className="py-2 pr-3 font-medium">{t("adminDash.colEmail", "Email")}</th>
+                    <th className="py-2 pr-3 font-medium">{t("adminDash.colRole", "Role")}</th>
+                    <th className="py-2 pr-3 font-medium">{t("adminDash.colCreated", "Joined")}</th>
+                    <th className="py-2 font-medium">
+                      <span className="sr-only">{t("adminDash.colActions", "Actions")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {stats.recentUsers.map((user) => (
+                  {visibleUsers.map((user) => (
                     <tr key={user.id} className="border-b border-border/30">
-                      <td className="py-2 pr-4 truncate max-w-[220px]">{user.email}</td>
-                      <td className="py-2 pr-4">
+                      <td className="py-2 pr-3 truncate max-w-[200px]">{user.email}</td>
+                      <td className="py-2 pr-3">
                         <div className="flex flex-wrap gap-1">
                           {user.roles.length === 0 ? (
                             <span className="text-muted-foreground">—</span>
@@ -58,8 +92,11 @@ export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
                           )}
                         </div>
                       </td>
-                      <td className="py-2 text-muted-foreground">
+                      <td className="py-2 pr-3 text-muted-foreground">
                         {format(new Date(user.created_at), "yyyy-MM-dd")}
+                      </td>
+                      <td className="py-2">
+                        <AdminUserActions userId={user.id} email={user.email} onChanged={onFacilityProvisioned} />
                       </td>
                     </tr>
                   ))}

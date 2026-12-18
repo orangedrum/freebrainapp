@@ -1591,14 +1591,17 @@
     "todayCheckins": "Check-ins heute",
     "managedCheckins": "Verwaltete Check-ins",
     "warnings": "Unvollständige Daten:",
-    "recentUsers": "Neueste Benutzer",
     "noUsers": "Keine Benutzer gefunden.",
     "colEmail": "E-Mail",
     "colRole": "Rolle",
     "colCreated": "Beigetreten",
     "orgsTitle": "Organisationen",
     "noOrgs": "Noch keine Organisationen.",
-    "notAuthorized": "Zugriff als Plattform-Administrator erforderlich."
+    "notAuthorized": "Zugriff als Plattform-Administrator erforderlich.",
+    "usersTitle": "Benutzer",
+    "searchUsers": "Nach E-Mail suchen…",
+    "noSearchResults": "Keine Benutzer entsprechen Ihrer Suche.",
+    "colActions": "Aktionen"
   },
   "brainAvatar": {
     "awake": "Waches Gehirn-Avatar",
@@ -1735,5 +1738,41 @@
     "accessUrl": "Zugangs-URL",
     "copyUrl": "Link kopieren",
     "copied": "Kopiert!"
+  },
+  "orgMembers": {
+    "title": "Einrichtungsmitglieder",
+    "subtitle": "Alle mit einem Login für diese Einrichtung. Das Entfernen eines Platzes löscht auch deren Login, wenn dies ihre einzige Einrichtung ist.",
+    "loading": "Mitglieder werden geladen…",
+    "empty": "Noch keine Mitglieder.",
+    "remove": "Mitglied entfernen",
+    "confirmTitle": "Dieses Mitglied entfernen?",
+    "confirmDesc": "Der Zugang zu dieser Einrichtung endet sofort. Wenn dies ihre einzige Einrichtung ist und kein persönliches Konto existiert, wird auch ihr Login gelöscht.",
+    "cancel": "Abbrechen",
+    "removing": "Wird entfernt…",
+    "confirm": "Entfernen",
+    "removed": "Mitglied entfernt.",
+    "removeFailed": "Dieses Mitglied konnte nicht entfernt werden."
+  },
+  "adminUserOps": {
+    "resent": "Anmelde-E-Mail gesendet.",
+    "resendFailed": "Die E-Mail konnte nicht gesendet werden.",
+    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "emailUpdated": "E-Mail aktualisiert.",
+    "emailUpdateFailed": "Die E-Mail konnte nicht aktualisiert werden.",
+    "deleted": "Konto gelöscht.",
+    "deletedDetail": "{{orgs}} Einrichtungen, {{residents}} Bewohner und {{checkins}} Check-ins wurden mitgelöscht.",
+    "deleteFailed": "Dieses Konto konnte nicht gelöscht werden.",
+    "resend": "Anmelde-E-Mail erneut senden",
+    "changeEmail": "E-Mail ändern",
+    "delete": "Konto löschen",
+    "changeEmailTitle": "E-Mail ändern",
+    "changeEmailDesc": "Das Konto meldet sich künftig mit der neuen Adresse an.",
+    "newEmail": "Neue E-Mail",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "deleting": "Wird gelöscht…",
+    "confirmDelete": "Löschen",
+    "deleteTitle": "Dieses Konto löschen?",
+    "deleteDesc": "Alles, was ihnen gehört, wird ebenfalls entfernt: Einrichtungen, Bewohner, Check-ins und Rollen. Dies kann nicht rückgängig gemacht werden. Plattform-Administratoren und Ihr eigenes Konto sind geschützt."
   }
 }

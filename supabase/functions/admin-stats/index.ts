@@ -48,6 +48,25 @@ async function isAuthorized(authorization: string, serviceClient: ReturnType<typ
 
 type Settled<T> = { ok: true; value: T; count: number | null } | { ok: false; warning: string };
 
+/** Every auth user, paginated (admin-stats v1 capped at page 1 × 100). */
+async function fetchAllAuthUsers(
+  serviceClient: { auth: { admin: { listUsers: (opts: { page: number; perPage: number }) => Promise<{ data?: { users?: unknown; totalPages?: number }; error: unknown }> } } }
+): Promise<{ data: { id: string; email?: string; created_at: string }[] | null; error: unknown }> {
+  const users: { id: string; email?: string; created_at: string }[] = [];
+  let lastError: unknown = null;
+  for (let page = 1; page <= 20; page += 1) {
+    const r = await serviceClient.auth.admin.listUsers({ page, perPage: 100 });
+    if (r.error) {
+      lastError = r.error;
+      break;
+    }
+    users.push(...((r.data?.users as { id: string; email?: string; created_at: string }[] | undefined) ?? []));
+    if (page >= (r.data?.totalPages ?? 1)) break;
+  }
+  // Partial success (some pages loaded) still answers with what we have.
+  return { data: users, error: users.length === 0 ? lastError : null };
+}
+
 async function settle<T>(
   label: string,
   promise: PromiseLike<{ data: T | null; error: unknown; count?: number | null }>
@@ -78,7 +97,7 @@ Deno.serve(async (req: Request) => {
 
     const today = new Date().toISOString().slice(0, 10); // UTC date; ±1 day edge for Lisbon nights is acceptable for admin stats
 
-    const [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, usersPage] =
+    const [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, allUsers] =
       await Promise.all([
         settle<RoleRow[]>("user_roles", supabase.from("user_roles").select("user_id, role")),
         settle<{ id: string; name: string; subscription_status: string; created_at: string }[]>(
@@ -98,15 +117,11 @@ Deno.serve(async (req: Request) => {
         ),
         settle<{ id: string; email?: string; created_at: string }[]>(
           "auth users",
-          supabase.auth.admin.listUsers({ page: 1, perPage: 100 })
-            .then((r: { data?: { users?: unknown }; error: unknown }) => ({
-              data: (r.data?.users as { id: string; email?: string; created_at: string }[] | undefined) ?? [],
-              error: r.error,
-            }))
+          fetchAllAuthUsers(supabase)
         ),
       ]);
 
-    const warnings = [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, usersPage]
+    const warnings = [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, allUsers]
       .filter((r): r is { ok: false; warning: string } => !r.ok)
       .map((r) => r.warning);
 
@@ -118,7 +133,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Recent users with their roles merged in (newest 50)
+    // All users with their roles merged in (newest first) — the admin Users
+    // panel searches this list (plan: full user management, not a 50-row feed)
     const rolesByUser = new Map<string, string[]>();
     if (roleRows.ok) {
       for (const row of roleRows.value) {
@@ -127,11 +143,10 @@ Deno.serve(async (req: Request) => {
         rolesByUser.set(row.user_id, list);
       }
     }
-    const recentUsers = usersPage.ok
-      ? usersPage.value
+    const users = allUsers.ok
+      ? allUsers.value
           .slice()
           .sort((a, b) => b.created_at.localeCompare(a.created_at))
-          .slice(0, 50)
           .map((u) => ({ id: u.id, email: u.email || "—", roles: rolesByUser.get(u.id) || [], created_at: u.created_at }))
       : [];
 
@@ -153,7 +168,7 @@ Deno.serve(async (req: Request) => {
           managedCheckins: managedCheckins.ok ? managedCheckins.count : null,
         },
         orgs: orgs.ok ? orgs.value : [],
-        recentUsers,
+        users,
         recentCheckins: recentCheckins.ok ? recentCheckins.value : [],
         warnings,
       },
