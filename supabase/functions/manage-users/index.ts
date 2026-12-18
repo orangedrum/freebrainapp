@@ -15,7 +15,10 @@
 //                                     facilities (residents, check-ins,
 //                                     invites, org row) + roles + profile
 //                                     + the auth account
-//   rename_org    { org_id, name }    platform admin → rename a facility
+//   update_org    { org_id, name,
+//                   director_email? } platform admin → rename a facility
+//                                     and/or move the director's login to
+//                                     a new email address
 //   delete_org    { org_id }          platform admin → facility + residents
 //                                     + check-ins + invites; member logins
 //                                     are KEPT (delete them via delete_user)
@@ -239,15 +242,40 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (action === "rename_org") {
+    if (action === "update_org") {
       if (!caller.isAdmin) return fail("Platform admin only", 403);
       const orgId = String(body?.org_id ?? "");
       const name = String(body?.name ?? "").trim();
+      const directorEmail = String(body?.director_email ?? "").trim().toLowerCase();
       if (!orgId) return fail("Facility id is required", 400);
       if (!name) return fail("A facility name is required", 400);
+      const { data: org } = await serviceClient.from("organizations").select("id").eq("id", orgId).maybeSingle();
+      if (!org) return fail("Facility not found", 404);
+
       const { error } = await serviceClient.from("organizations").update({ name }).eq("id", orgId);
       if (error) return fail(error.message, 500);
-      return Response.json({ updated: true, name }, { headers: corsHeaders });
+
+      // Optional: point the director's login at a new email address.
+      let emailChanged = false;
+      if (directorEmail) {
+        if (!EMAIL_PATTERN.test(directorEmail)) return fail("A valid director email is required", 400);
+        const { data: director } = await serviceClient
+          .from("org_memberships")
+          .select("user_id")
+          .eq("org_id", orgId)
+          .eq("role", "b2b_director")
+          .eq("status", "active")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (!director) return fail("This facility has no director to update", 404);
+        const { error: emailError } = await serviceClient.auth.admin.updateUserById(director.user_id, {
+          email: directorEmail,
+        });
+        if (emailError) return fail(emailError.message, 500);
+        emailChanged = true;
+      }
+      return Response.json({ updated: true, name, email_changed: emailChanged, director_email: directorEmail || null }, { headers: corsHeaders });
     }
 
     if (action === "delete_org") {

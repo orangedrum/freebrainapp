@@ -38,6 +38,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * panel: resend a sign-in email, change the login email, delete the account
  * (adapted from product-shift-site AdminDashboard row actions; server side
  * is the manage-users Edge Function with its admin-only safety rails).
+ * Every email change also sends a fresh sign-in email to the new address.
  */
 export function AdminUserActions({ userId, email, onChanged }: Props) {
   const { t } = useTranslation();
@@ -74,10 +75,24 @@ export function AdminUserActions({ userId, email, onChanged }: Props) {
     }
     setIsBusy(true);
     const result = await updateUserEmail(userId, trimmed);
+    let inviteError: string | undefined;
+    if (result.ok && trimmed !== email) {
+      // Every email change sends a fresh sign-in email to the new address.
+      const invite = await resendSignInEmail(trimmed);
+      if (!invite.ok) inviteError = invite.error;
+    }
     setIsBusy(false);
     if (result.ok) {
       setIsEmailOpen(false);
-      toast({ title: t("adminUserOps.emailUpdated", "Email updated.") });
+      toast({
+        title: t("adminUserOps.emailUpdated", "Email updated."),
+        description: inviteError
+          ? t("adminUserOps.inviteFailed", "Saved, but the sign-in email could not be sent.")
+          : trimmed !== email
+            ? t("adminUserOps.inviteSent", "A sign-in email was sent to the new address.")
+            : undefined,
+        variant: inviteError ? "destructive" : "default",
+      });
       onChanged();
     } else {
       toast({

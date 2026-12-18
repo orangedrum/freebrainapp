@@ -80,9 +80,13 @@ export async function deleteAdminUser(userId: string): Promise<ManagedResponse> 
   return callManageUsers({ action: "delete_user", user_id: userId });
 }
 
-/** Rename a facility (platform admin). */
-export async function renameAdminOrg(orgId: string, name: string): Promise<ManagedResponse> {
-  return callManageUsers({ action: "rename_org", org_id: orgId, name });
+/** Rename a facility and/or move the director's login email (platform admin). */
+export async function updateAdminOrg(
+  orgId: string,
+  name: string,
+  directorEmail?: string
+): Promise<ManagedResponse> {
+  return callManageUsers({ action: "update_org", org_id: orgId, name, director_email: directorEmail ?? "" });
 }
 
 /**

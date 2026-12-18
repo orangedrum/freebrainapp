@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -22,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { renameAdminOrg, deleteAdminOrg } from "@/lib/userAdmin";
+import { updateAdminOrg, deleteAdminOrg, listOrgMembers, resendSignInEmail } from "@/lib/userAdmin";
 
 interface Props {
   orgId: string;
@@ -31,39 +32,84 @@ interface Props {
   onChanged: () => void;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
- * AdminOrgActions — per-facility row controls (CRUD, matching the Users
- * panel): rename via dialog, delete behind a confirm dialog that spells out
- * what is removed. Backed by the manage-users Edge Function (rename_org /
- * delete_org, platform-admin only).
+ * AdminOrgActions — per-facility row controls (org CRUD): the pencil opens
+ * a dialog with BOTH the facility name and its director's email (the two
+ * live in different tables — org_memberships/auth.users vs organizations —
+ * so the dialog pairs them for the admin). Changing the email always sends
+ * a fresh sign-in email to the new address. Delete sits behind a confirm
+ * dialog. Backed by the manage-users Edge Function (update_org / delete_org).
  */
 export function AdminOrgActions({ orgId, name, onChanged }: Props) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [isRenameOpen, setIsRenameOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [isLoadingDirector, setIsLoadingDirector] = useState(false);
   const [draftName, setDraftName] = useState(name);
+  const [directorEmail, setDirectorEmail] = useState("");
+  const [initialDirectorEmail, setInitialDirectorEmail] = useState("");
 
-  const handleRename = async (event: React.FormEvent) => {
+  const openEdit = async () => {
+    setDraftName(name);
+    setDirectorEmail("");
+    setInitialDirectorEmail("");
+    setIsEditOpen(true);
+    setIsLoadingDirector(true);
+    // The director's email lives in auth.users — only the Edge Function
+    // can read it (list_members), so fetch it when the dialog opens.
+    const result = await listOrgMembers(orgId);
+    setIsLoadingDirector(false);
+    const director = result.members.find((member) => member.role === "b2b_director");
+    if (director) {
+      setDirectorEmail(director.email);
+      setInitialDirectorEmail(director.email);
+    }
+    if (result.error) console.warn("[FB-DEBUG] director lookup failed:", result.error);
+  };
+
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isBusy) return;
-    const trimmed = draftName.trim();
-    if (!trimmed) {
+    const trimmedName = draftName.trim();
+    const trimmedEmail = directorEmail.trim().toLowerCase();
+    if (!trimmedName) {
       toast({ variant: "destructive", title: t("adminOrgOps.nameRequired", "Enter a facility name.") });
       return;
     }
+    const emailChanged = trimmedEmail !== initialDirectorEmail && trimmedEmail !== "";
+    if (emailChanged && !EMAIL_PATTERN.test(trimmedEmail)) {
+      toast({ variant: "destructive", title: t("adminOrgOps.invalidEmail", "Enter a valid email address.") });
+      return;
+    }
     setIsBusy(true);
-    const result = await renameAdminOrg(orgId, trimmed);
+    const result = await updateAdminOrg(orgId, trimmedName, emailChanged ? trimmedEmail : undefined);
+    let inviteError: string | undefined;
+    if (result.ok && emailChanged) {
+      // Every email change sends a fresh sign-in email to the new address.
+      const invite = await resendSignInEmail(trimmedEmail);
+      if (!invite.ok) inviteError = invite.error;
+    }
     setIsBusy(false);
     if (result.ok) {
-      setIsRenameOpen(false);
-      toast({ title: t("adminOrgOps.renamed", "Facility renamed.") });
+      setIsEditOpen(false);
+      toast({
+        title: t("adminOrgOps.saved", "Facility updated."),
+        description: inviteError
+          ? t("adminOrgOps.inviteFailed", "Saved, but the sign-in email could not be sent.")
+          : emailChanged
+            ? t("adminOrgOps.inviteSent", "A sign-in email was sent to the new address.")
+            : undefined,
+        variant: inviteError ? "destructive" : "default",
+      });
       onChanged();
     } else {
       toast({
         variant: "destructive",
-        title: t("adminOrgOps.renameFailed", "Could not rename the facility."),
+        title: t("adminOrgOps.saveFailed", "Could not update the facility."),
         description: result.error,
       });
     }
@@ -101,12 +147,9 @@ export function AdminOrgActions({ orgId, name, onChanged }: Props) {
         type="button"
         variant="ghost"
         size="sm"
-        onClick={() => {
-          setDraftName(name);
-          setIsRenameOpen(true);
-        }}
-        aria-label={t("adminOrgOps.rename", "Rename facility")}
-        title={t("adminOrgOps.rename", "Rename facility")}
+        onClick={() => void openEdit()}
+        aria-label={t("adminOrgOps.edit", "Edit facility")}
+        title={t("adminOrgOps.edit", "Edit facility")}
       >
         <Pencil className="h-4 w-4" />
       </Button>
@@ -122,27 +165,47 @@ export function AdminOrgActions({ orgId, name, onChanged }: Props) {
         <Trash2 className="h-4 w-4" />
       </Button>
 
-      <Dialog open={isRenameOpen} onOpenChange={setIsRenameOpen}>
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleRename} className="space-y-4" noValidate>
+          <form onSubmit={handleSave} className="space-y-4" noValidate>
             <DialogHeader>
-              <DialogTitle>{t("adminOrgOps.renameTitle", "Rename facility")}</DialogTitle>
+              <DialogTitle>{t("adminOrgOps.editTitle", "Edit facility")}</DialogTitle>
               <DialogDescription>
-                {t("adminOrgOps.renameDesc", "The new name appears everywhere this facility is shown.")}
+                {t(
+                  "adminOrgOps.editDesc",
+                  "Change the facility name or the director's email. Saving sends the director a new sign-in email if the address changed."
+                )}
               </DialogDescription>
             </DialogHeader>
-            <Input
-              value={draftName}
-              onChange={(event) => setDraftName(event.target.value)}
-              aria-label={t("adminOrgOps.newName", "Facility name")}
-              disabled={isBusy}
-              autoFocus
-            />
+
+            <div className="space-y-2">
+              <Label htmlFor={`org-name-${orgId}`}>{t("adminOrgOps.newName", "Facility name")}</Label>
+              <Input
+                id={`org-name-${orgId}`}
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                disabled={isBusy}
+                autoFocus
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`org-email-${orgId}`}>{t("adminOrgOps.directorEmail", "Director email")}</Label>
+              <Input
+                id={`org-email-${orgId}`}
+                type="email"
+                value={directorEmail}
+                onChange={(event) => setDirectorEmail(event.target.value)}
+                placeholder={isLoadingDirector ? t("adminOrgOps.loadingDirector", "Loading…") : "director@example.com"}
+                disabled={isBusy || isLoadingDirector}
+              />
+            </div>
+
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setIsRenameOpen(false)} disabled={isBusy}>
+              <Button type="button" variant="ghost" onClick={() => setIsEditOpen(false)} disabled={isBusy}>
                 {t("adminOrgOps.cancel", "Cancel")}
               </Button>
-              <Button type="submit" disabled={isBusy}>
+              <Button type="submit" disabled={isBusy || isLoadingDirector}>
                 {t("adminOrgOps.save", "Save")}
               </Button>
             </DialogFooter>

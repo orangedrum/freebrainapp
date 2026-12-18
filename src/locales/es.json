@@ -1802,15 +1802,12 @@
     "deleting": "Eliminando…",
     "confirmDelete": "Eliminar",
     "deleteTitle": "¿Eliminar esta cuenta?",
-    "deleteDesc": "Todo lo que posee también se elimina: centros, residentes, registros y roles. Esto no se puede deshacer. Los administradores de la plataforma y tu propia cuenta están protegidos."
+    "deleteDesc": "Todo lo que posee también se elimina: centros, residentes, registros y roles. Esto no se puede deshacer. Los administradores de la plataforma y tu propia cuenta están protegidos.",
+    "inviteSent": "Se envió un correo de acceso a la nueva dirección.",
+    "inviteFailed": "Guardado, pero no se pudo enviar el correo de acceso."
   },
   "adminOrgOps": {
-    "rename": "Renombrar centro",
-    "renameTitle": "Renombrar centro",
-    "renameDesc": "El nuevo nombre aparece en todas partes donde se muestre este centro.",
     "newName": "Nombre del centro",
-    "renamed": "Centro renombrado.",
-    "renameFailed": "No se pudo renombrar el centro.",
     "delete": "Eliminar centro",
     "deleteTitle": "¿Eliminar este centro?",
     "deleteDesc": "También se eliminan sus residentes, registros e invitaciones. Esto no se puede deshacer. Los accesos se conservan — elimina esas cuentas desde la lista de usuarios.",
@@ -1821,6 +1818,16 @@
     "deleteFailed": "No se pudo eliminar ese centro.",
     "cancel": "Cancelar",
     "save": "Guardar",
-    "nameRequired": "Introduce un nombre para el centro."
+    "nameRequired": "Introduce un nombre para el centro.",
+    "edit": "Editar centro",
+    "editTitle": "Editar centro",
+    "editDesc": "Cambia el nombre del centro o el correo del director. Al guardar, el director recibe un nuevo correo de acceso si la dirección cambió.",
+    "directorEmail": "Correo del director",
+    "loadingDirector": "Cargando…",
+    "saved": "Centro actualizado.",
+    "saveFailed": "No se pudo actualizar el centro.",
+    "inviteSent": "Se envió un correo de acceso a la nueva dirección.",
+    "inviteFailed": "Guardado, pero no se pudo enviar el correo de acceso.",
+    "invalidEmail": "Introduce un correo electrónico válido."
   }
 }

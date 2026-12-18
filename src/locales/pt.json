@@ -1773,15 +1773,12 @@
     "deleting": "A eliminar…",
     "confirmDelete": "Eliminar",
     "deleteTitle": "Eliminar esta conta?",
-    "deleteDesc": "Tudo o que ela possui também é eliminado: instalações, residentes, check-ins e papéis. Não pode ser desfeito. Os administradores da plataforma e a sua própria conta estão protegidos."
+    "deleteDesc": "Tudo o que ela possui também é eliminado: instalações, residentes, check-ins e papéis. Não pode ser desfeito. Os administradores da plataforma e a sua própria conta estão protegidos.",
+    "inviteSent": "Um e-mail de acesso foi enviado para o novo endereço.",
+    "inviteFailed": "Guardado, mas não foi possível enviar o e-mail de acesso."
   },
   "adminOrgOps": {
-    "rename": "Renomear instalação",
-    "renameTitle": "Renomear instalação",
-    "renameDesc": "O novo nome aparece em todo o lugar onde esta instalação é mostrada.",
     "newName": "Nome da instalação",
-    "renamed": "Instalação renomeada.",
-    "renameFailed": "Não foi possível renomear a instalação.",
     "delete": "Eliminar instalação",
     "deleteTitle": "Eliminar esta instalação?",
     "deleteDesc": "Os residentes, check-ins e convites também são removidos. Não pode ser desfeito. Os acessos são mantidos — elimine essas contas na lista de utilizadores.",
@@ -1792,6 +1789,16 @@
     "deleteFailed": "Não foi possível eliminar essa instalação.",
     "cancel": "Cancelar",
     "save": "Guardar",
-    "nameRequired": "Introduza um nome para a instalação."
+    "nameRequired": "Introduza um nome para a instalação.",
+    "edit": "Editar instalação",
+    "editTitle": "Editar instalação",
+    "editDesc": "Altere o nome da instalação ou o e-mail do diretor. Ao guardar, o diretor recebe um novo e-mail de acesso se o endereço mudou.",
+    "directorEmail": "E-mail do diretor",
+    "loadingDirector": "A carregar…",
+    "saved": "Instalação atualizada.",
+    "saveFailed": "Não foi possível atualizar a instalação.",
+    "inviteSent": "Um e-mail de acesso foi enviado para o novo endereço.",
+    "inviteFailed": "Guardado, mas não foi possível enviar o e-mail de acesso.",
+    "invalidEmail": "Introduza um e-mail válido."
   }
 }

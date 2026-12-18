@@ -1773,15 +1773,12 @@
     "deleting": "Wird gelöscht…",
     "confirmDelete": "Löschen",
     "deleteTitle": "Dieses Konto löschen?",
-    "deleteDesc": "Alles, was ihnen gehört, wird ebenfalls entfernt: Einrichtungen, Bewohner, Check-ins und Rollen. Dies kann nicht rückgängig gemacht werden. Plattform-Administratoren und Ihr eigenes Konto sind geschützt."
+    "deleteDesc": "Alles, was ihnen gehört, wird ebenfalls entfernt: Einrichtungen, Bewohner, Check-ins und Rollen. Dies kann nicht rückgängig gemacht werden. Plattform-Administratoren und Ihr eigenes Konto sind geschützt.",
+    "inviteSent": "Eine Anmelde-E-Mail wurde an die neue Adresse gesendet.",
+    "inviteFailed": "Gespeichert, aber die Anmelde-E-Mail konnte nicht gesendet werden."
   },
   "adminOrgOps": {
-    "rename": "Einrichtung umbenennen",
-    "renameTitle": "Einrichtung umbenennen",
-    "renameDesc": "Der neue Name erscheint überall, wo diese Einrichtung angezeigt wird.",
     "newName": "Name der Einrichtung",
-    "renamed": "Einrichtung umbenannt.",
-    "renameFailed": "Die Einrichtung konnte nicht umbenannt werden.",
     "delete": "Einrichtung löschen",
     "deleteTitle": "Diese Einrichtung löschen?",
     "deleteDesc": "Auch deren Bewohner, Check-ins und Einladungen werden entfernt. Dies kann nicht rückgängig gemacht werden. Die Logins bleiben erhalten — löschen Sie diese Konten über die Benutzerliste.",
@@ -1792,6 +1789,16 @@
     "deleteFailed": "Diese Einrichtung konnte nicht gelöscht werden.",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "nameRequired": "Geben Sie einen Namen für die Einrichtung ein."
+    "nameRequired": "Geben Sie einen Namen für die Einrichtung ein.",
+    "edit": "Einrichtung bearbeiten",
+    "editTitle": "Einrichtung bearbeiten",
+    "editDesc": "Ändern Sie den Namen der Einrichtung oder die E-Mail des Direktors. Beim Speichern erhält der Direktor bei geänderter Adresse eine neue Anmelde-E-Mail.",
+    "directorEmail": "E-Mail des Direktors",
+    "loadingDirector": "Wird geladen…",
+    "saved": "Einrichtung aktualisiert.",
+    "saveFailed": "Die Einrichtung konnte nicht aktualisiert werden.",
+    "inviteSent": "Eine Anmelde-E-Mail wurde an die neue Adresse gesendet.",
+    "inviteFailed": "Gespeichert, aber die Anmelde-E-Mail konnte nicht gesendet werden.",
+    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
   }
 }

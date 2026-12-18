@@ -1773,15 +1773,12 @@
     "deleting": "Suppression…",
     "confirmDelete": "Supprimer",
     "deleteTitle": "Supprimer ce compte ?",
-    "deleteDesc": "Tout ce qu'il possède est aussi supprimé : établissements, résidents, check-ins et rôles. Action irréversible. Les administrateurs de la plateforme et votre propre compte sont protégés."
+    "deleteDesc": "Tout ce qu'il possède est aussi supprimé : établissements, résidents, check-ins et rôles. Action irréversible. Les administrateurs de la plateforme et votre propre compte sont protégés.",
+    "inviteSent": "Un e-mail de connexion a été envoyé à la nouvelle adresse.",
+    "inviteFailed": "Enregistré, mais l'e-mail de connexion n'a pas pu être envoyé."
   },
   "adminOrgOps": {
-    "rename": "Renommer l'établissement",
-    "renameTitle": "Renommer l'établissement",
-    "renameDesc": "Le nouveau nom apparaît partout où cet établissement est affiché.",
     "newName": "Nom de l'établissement",
-    "renamed": "Établissement renommé.",
-    "renameFailed": "Impossible de renommer cet établissement.",
     "delete": "Supprimer l'établissement",
     "deleteTitle": "Supprimer cet établissement ?",
     "deleteDesc": "Ses résidents, check-ins et invitations sont aussi supprimés. Action irréversible. Les connexions sont conservées — supprimez ces comptes depuis la liste des utilisateurs.",
@@ -1792,6 +1789,16 @@
     "deleteFailed": "Impossible de supprimer cet établissement.",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "nameRequired": "Saisissez un nom pour l'établissement."
+    "nameRequired": "Saisissez un nom pour l'établissement.",
+    "edit": "Modifier l'établissement",
+    "editTitle": "Modifier l'établissement",
+    "editDesc": "Changez le nom de l'établissement ou l'e-mail du directeur. À l'enregistrement, le directeur reçoit un nouvel e-mail de connexion si l'adresse a changé.",
+    "directorEmail": "E-mail du directeur",
+    "loadingDirector": "Chargement…",
+    "saved": "Établissement mis à jour.",
+    "saveFailed": "Impossible de mettre à jour cet établissement.",
+    "inviteSent": "Un e-mail de connexion a été envoyé à la nouvelle adresse.",
+    "inviteFailed": "Enregistré, mais l'e-mail de connexion n'a pas pu être envoyé.",
+    "invalidEmail": "Saisissez une adresse e-mail valide."
   }
 }

@@ -2,22 +2,24 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { render, cleanup, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { AdminOrgActions } from "@/features/admin/AdminOrgActions";
-import { deleteAdminOrg, renameAdminOrg } from "@/lib/userAdmin";
+import { deleteAdminOrg, updateAdminOrg, listOrgMembers, resendSignInEmail } from "@/lib/userAdmin";
 
 /**
- * AdminOrgActions (org CRUD): rename goes through a dialog, deletion always
- * passes through an "are you sure" confirmation that names the facility and
- * spells out what is removed — no accidental one-click destruction.
+ * AdminOrgActions (org CRUD): the pencil pairs the facility name with its
+ * director's email in one dialog; any email change sends a fresh sign-in
+ * email; deletion always passes through an "are you sure" confirmation
+ * that names the facility — no accidental one-click destruction.
  */
 const toastSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/userAdmin", () => ({
-  renameAdminOrg: vi.fn(),
+  updateAdminOrg: vi.fn(),
   deleteAdminOrg: vi.fn(),
+  listOrgMembers: vi.fn(),
   resendSignInEmail: vi.fn(),
+  resendSignInEmailLegacy: vi.fn(),
   updateUserEmail: vi.fn(),
   deleteAdminUser: vi.fn(),
-  listOrgMembers: vi.fn(),
   removeOrgMember: vi.fn(),
 }));
 vi.mock("@/hooks/use-toast", () => ({
@@ -25,8 +27,18 @@ vi.mock("@/hooks/use-toast", () => ({
   toast: toastSpy,
 }));
 
-const renameMock = vi.mocked(renameAdminOrg);
+const updateMock = vi.mocked(updateAdminOrg);
 const deleteMock = vi.mocked(deleteAdminOrg);
+const listMock = vi.mocked(listOrgMembers);
+const inviteMock = vi.mocked(resendSignInEmail);
+
+const DIRECTOR = {
+  user_id: "director-1",
+  email: "boss@facility.com",
+  role: "b2b_director",
+  status: "active",
+  joined_at: "2026-12-01T00:00:00Z",
+};
 
 afterEach(() => {
   cleanup();
@@ -34,32 +46,74 @@ afterEach(() => {
 });
 
 function renderRow() {
+  listMock.mockResolvedValue({ members: [DIRECTOR] });
+  updateMock.mockResolvedValue({ ok: true });
+  inviteMock.mockResolvedValue({ ok: true });
   return render(<AdminOrgActions orgId="org-1" name="FreeBrain Institute" onChanged={vi.fn()} />);
 }
 
+async function openEditDialog() {
+  fireEvent.click(screen.getByRole("button", { name: /edit facility/i }));
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(listMock).toHaveBeenCalledWith("org-1"));
+  return dialog;
+}
+
 describe("AdminOrgActions (org CRUD)", () => {
-  it("rename opens a dialog prefilled with the current name", async () => {
-    renameMock.mockResolvedValue({ ok: true });
+  it("the pencil opens ONE dialog pairing the facility name with the director's email", async () => {
     renderRow();
+    const dialog = await openEditDialog();
 
-    fireEvent.click(screen.getByRole("button", { name: /rename facility/i }));
-    const dialog = await screen.findByRole("dialog");
-    const input = within(dialog).getByLabelText(/facility name/i) as HTMLInputElement;
-    expect(input.value).toBe("FreeBrain Institute");
+    // both fields prefilled — org name from the row, director from list_members
+    expect((within(dialog).getByLabelText(/facility name/i) as HTMLInputElement).value).toBe("FreeBrain Institute");
+    expect((within(dialog).getByLabelText(/director email/i) as HTMLInputElement).value).toBe("boss@facility.com");
+  });
 
-    fireEvent.change(input, { target: { value: "  New Name  " } });
+  it("saving only the name never touches the email or sends an invite", async () => {
+    renderRow();
+    const dialog = await openEditDialog();
+
+    fireEvent.change(within(dialog).getByLabelText(/facility name/i), { target: { value: "Renamed Institute" } });
     fireEvent.submit(within(dialog).getByRole("button", { name: /^save$/i }));
-    expect(renameMock).toHaveBeenCalledWith("org-1", "New Name"); // trimmed
-    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Facility renamed." })));
+
+    expect(updateMock).toHaveBeenCalledWith("org-1", "Renamed Institute", undefined);
+    expect(inviteMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Facility updated." })));
+  });
+
+  it("changing the director's email sends a sign-in email to the new address", async () => {
+    renderRow();
+    const dialog = await openEditDialog();
+
+    fireEvent.change(within(dialog).getByLabelText(/director email/i), { target: { value: "NewBoss@Facility.com" } });
+    fireEvent.submit(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    expect(updateMock).toHaveBeenCalledWith("org-1", "FreeBrain Institute", "newboss@facility.com"); // trimmed + lowercased
+    await waitFor(() => expect(inviteMock).toHaveBeenCalledWith("newboss@facility.com"));
+    await waitFor(() =>
+      expect(toastSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ description: expect.stringContaining("sign-in email was sent") })
+      )
+    );
+  });
+
+  it("an invalid new email never reaches the server", async () => {
+    renderRow();
+    const dialog = await openEditDialog();
+
+    fireEvent.change(within(dialog).getByLabelText(/director email/i), { target: { value: "not-an-email" } });
+    fireEvent.submit(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Enter a valid email address." }));
   });
 
   it("empty name never reaches the server", async () => {
     renderRow();
-    fireEvent.click(screen.getByRole("button", { name: /rename facility/i }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openEditDialog();
     fireEvent.change(within(dialog).getByLabelText(/facility name/i), { target: { value: "   " } });
     fireEvent.submit(within(dialog).getByRole("button", { name: /^save$/i }));
-    expect(renameMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
     expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Enter a facility name." }));
   });
 

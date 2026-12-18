@@ -1771,15 +1771,12 @@
     "deleting": "Deleting…",
     "confirmDelete": "Delete",
     "deleteTitle": "Delete this account?",
-    "deleteDesc": "Everything they own is removed too: facilities, residents, check-ins and roles. This cannot be undone. Platform admins and your own account are protected."
+    "deleteDesc": "Everything they own is removed too: facilities, residents, check-ins and roles. This cannot be undone. Platform admins and your own account are protected.",
+    "inviteSent": "A sign-in email was sent to the new address.",
+    "inviteFailed": "Saved, but the sign-in email could not be sent."
   },
   "adminOrgOps": {
-    "rename": "Rename facility",
-    "renameTitle": "Rename facility",
-    "renameDesc": "The new name appears everywhere this facility is shown.",
     "newName": "Facility name",
-    "renamed": "Facility renamed.",
-    "renameFailed": "Could not rename the facility.",
     "delete": "Delete facility",
     "deleteTitle": "Delete this facility?",
     "deleteDesc": "Its residents, check-ins and invites are removed too. This cannot be undone. Member logins are kept — delete those accounts from the Users panel.",
@@ -1790,6 +1787,16 @@
     "deleteFailed": "Could not delete that facility.",
     "cancel": "Cancel",
     "save": "Save",
-    "nameRequired": "Enter a facility name."
+    "nameRequired": "Enter a facility name.",
+    "edit": "Edit facility",
+    "editTitle": "Edit facility",
+    "editDesc": "Change the facility name or the director's email. Saving sends the director a new sign-in email if the address changed.",
+    "directorEmail": "Director email",
+    "loadingDirector": "Loading…",
+    "saved": "Facility updated.",
+    "saveFailed": "Could not update the facility.",
+    "inviteSent": "A sign-in email was sent to the new address.",
+    "inviteFailed": "Saved, but the sign-in email could not be sent.",
+    "invalidEmail": "Enter a valid email address."
   }
 }
