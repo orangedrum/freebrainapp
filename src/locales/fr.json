@@ -1711,5 +1711,29 @@
     "residentsTitle": "Résidents",
     "residentsEmpty": "Pas encore de résidents.",
     "legacyLink": "Outils de l'établissement"
+  },
+  "adminFacility": {
+    "open": "Ajouter un établissement avec directeur",
+    "title": "Ajouter un établissement avec directeur",
+    "subtitle": "Crée l'organisation et le compte du directeur en une seule étape.",
+    "nameLabel": "Nom de l'établissement",
+    "namePlaceholder": "Sunrise Senior Living",
+    "emailLabel": "E-mail du directeur",
+    "emailPlaceholder": "directeur@example.com",
+    "submit": "Créer l'établissement",
+    "creating": "Création…",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "errorName": "Saisissez le nom de l'établissement.",
+    "errorEmail": "Saisissez une adresse e-mail valide.",
+    "errorGeneric": "Impossible de créer l'établissement.",
+    "errorDevBypass": "La création nécessite une session réelle connectée — désactivez le rôle d'aperçu.",
+    "successTitle": "Établissement créé",
+    "successBody": "L'e-mail de connexion a été envoyé. Vous pouvez aussi partager ce lien avec le directeur :",
+    "successEmailFailed": "L'établissement existe, mais l'e-mail de connexion n'a pas pu être envoyé — partagez plutôt ce lien :",
+    "reusedAccount": "un compte existant a été réutilisé",
+    "accessUrl": "URL d'accès",
+    "copyUrl": "Copier le lien",
+    "copied": "Copié !"
   }
 }

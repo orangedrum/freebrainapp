@@ -38,7 +38,11 @@ export const ProGuard = ({ children }: { children: React.ReactNode }) => {
       sessionStorage.removeItem("fb_signed_out");
       return <Navigate to="/auth" replace />;
     }
-    return <Navigate to="/onboarding" replace />;
+    // Sign-in, NOT consumer onboarding: everyone under /pro/account is a
+    // facility director/faculty (or an admin testing) — role selection is
+    // the wrong audience. The magic link lands them on /pro/account via
+    // getDefaultRouteForRole (plan 2.7, admin-provisioned directors).
+    return <Navigate to="/auth" replace />;
   }
 
   const hasPending = !!localStorage.getItem("pendingOnboarding");

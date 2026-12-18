@@ -1709,5 +1709,29 @@
     "residentsTitle": "Residents",
     "residentsEmpty": "No residents yet.",
     "legacyLink": "Facility tools"
+  },
+  "adminFacility": {
+    "open": "Add facility with director",
+    "title": "Add facility with director",
+    "subtitle": "Creates the organization and the director's account in one step.",
+    "nameLabel": "Facility name",
+    "namePlaceholder": "Sunrise Senior Living",
+    "emailLabel": "Director email",
+    "emailPlaceholder": "director@example.com",
+    "submit": "Create facility",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "errorName": "Enter a facility name.",
+    "errorEmail": "Enter a valid email address.",
+    "errorGeneric": "Could not create the facility.",
+    "errorDevBypass": "Provisioning needs a real signed-in session — turn off Preview Role.",
+    "successTitle": "Facility created",
+    "successBody": "The sign-in email was sent. You can also share this link with the director:",
+    "successEmailFailed": "The facility exists, but the sign-in email could not be sent — share this link instead:",
+    "reusedAccount": "an existing account was reused",
+    "accessUrl": "Access URL",
+    "copyUrl": "Copy link",
+    "copied": "Copied!"
   }
 }

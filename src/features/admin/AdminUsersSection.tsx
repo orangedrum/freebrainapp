@@ -1,17 +1,26 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { getRoleLocaleKey } from "@/lib/userDirectory";
 import type { AdminStats } from "@/features/admin/useAdminStats";
+import { AddFacilityDialog } from "@/features/admin/AddFacilityDialog";
+import { FacilityAccessUrl } from "@/features/admin/FacilityAccessUrl";
+import { facilityAccessUrl } from "@/features/admin/provisionFacility";
 
 interface Props {
   stats: AdminStats;
+  /** Refetch stats after a facility was provisioned (new org appears). */
+  onFacilityProvisioned: () => void;
 }
 
 /** Recent users (with roles) and the organization list. */
-export function AdminUsersSection({ stats }: Props) {
+export function AdminUsersSection({ stats, onFacilityProvisioned }: Props) {
   const { t } = useTranslation();
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -62,8 +71,12 @@ export function AdminUsersSection({ stats }: Props) {
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>{t("adminDash.orgsTitle", "Organizations")}</CardTitle>
+          <Button size="sm" className="gap-1" onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="h-4 w-4" />
+            {t("adminFacility.open", "Add facility with director")}
+          </Button>
         </CardHeader>
         <CardContent>
           {stats.orgs.length === 0 ? (
@@ -73,20 +86,30 @@ export function AdminUsersSection({ stats }: Props) {
           ) : (
             <ul className="space-y-2">
               {stats.orgs.map((org) => (
-                <li key={org.id} className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2">
-                  <span className="text-sm font-medium">{org.name}</span>
-                  <Badge
-                    variant={org.subscription_status === "active" ? "default" : "secondary"}
-                    className="text-[10px]"
-                  >
-                    {org.subscription_status}
-                  </Badge>
+                <li key={org.id} className="flex flex-col gap-2 rounded-lg border border-border/50 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{org.name}</span>
+                    <Badge
+                      variant={org.subscription_status === "active" ? "default" : "secondary"}
+                      className="text-[10px]"
+                    >
+                      {org.subscription_status}
+                    </Badge>
+                  </div>
+                  {/* The director's access URL — hand this to the facility. */}
+                  <FacilityAccessUrl url={facilityAccessUrl()} compact />
                 </li>
               ))}
             </ul>
           )}
         </CardContent>
       </Card>
+
+      <AddFacilityDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        onProvisioned={onFacilityProvisioned}
+      />
     </div>
   );
 }

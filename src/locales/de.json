@@ -1711,5 +1711,29 @@
     "residentsTitle": "Bewohner",
     "residentsEmpty": "Noch keine Bewohner.",
     "legacyLink": "Einrichtungs-Funktionen"
+  },
+  "adminFacility": {
+    "open": "Einrichtung mit Leitung hinzufügen",
+    "title": "Einrichtung mit Leitung hinzufügen",
+    "subtitle": "Erstellt die Organisation und das Konto der Leitung in einem Schritt.",
+    "nameLabel": "Name der Einrichtung",
+    "namePlaceholder": "Sunrise Senior Living",
+    "emailLabel": "E-Mail der Leitung",
+    "emailPlaceholder": "leitung@example.com",
+    "submit": "Einrichtung erstellen",
+    "creating": "Wird erstellt…",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "errorName": "Geben Sie einen Namen für die Einrichtung ein.",
+    "errorEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "errorGeneric": "Die Einrichtung konnte nicht erstellt werden.",
+    "errorDevBypass": "Die Einrichtung erfordert eine echte angemeldete Sitzung — schalten Sie die Vorschau-Rolle ab.",
+    "successTitle": "Einrichtung erstellt",
+    "successBody": "Die Anmelde-E-Mail wurde gesendet. Sie können diesen Link auch an die Leitung weitergeben:",
+    "successEmailFailed": "Die Einrichtung besteht, aber die Anmelde-E-Mail konnte nicht gesendet werden — geben Sie stattdessen diesen Link weiter:",
+    "reusedAccount": "ein bestehendes Konto wurde wiederverwendet",
+    "accessUrl": "Zugangs-URL",
+    "copyUrl": "Link kopieren",
+    "copied": "Kopiert!"
   }
 }

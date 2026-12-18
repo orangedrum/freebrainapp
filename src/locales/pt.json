@@ -1711,5 +1711,29 @@
     "residentsTitle": "Residentes",
     "residentsEmpty": "Ainda sem residentes.",
     "legacyLink": "Ferramentas da unidade"
+  },
+  "adminFacility": {
+    "open": "Adicionar instalação com diretor",
+    "title": "Adicionar instalação com diretor",
+    "subtitle": "Cria a organização e a conta do diretor num único passo.",
+    "nameLabel": "Nome da instalação",
+    "namePlaceholder": "Sunrise Senior Living",
+    "emailLabel": "E-mail do diretor",
+    "emailPlaceholder": "diretor@example.com",
+    "submit": "Criar instalação",
+    "creating": "A criar…",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "errorName": "Introduza o nome da instalação.",
+    "errorEmail": "Introduza um e-mail válido.",
+    "errorGeneric": "Não foi possível criar a instalação.",
+    "errorDevBypass": "A criação requer uma sessão real iniciada — desative o papel de pré-visualização.",
+    "successTitle": "Instalação criada",
+    "successBody": "O e-mail de acesso foi enviado. Pode também partilhar este link com o diretor:",
+    "successEmailFailed": "A instalação existe, mas o e-mail de acesso não pôde ser enviado — partilhe este link em vez disso:",
+    "reusedAccount": "uma conta existente foi reutilizada",
+    "accessUrl": "URL de acesso",
+    "copyUrl": "Copiar link",
+    "copied": "Copiado!"
   }
 }

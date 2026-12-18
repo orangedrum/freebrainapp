@@ -62,7 +62,7 @@ export default function AdminDashboard() {
       {stats && (
         <>
           <AdminStatsSection stats={stats} />
-          <AdminUsersSection stats={stats} />
+          <AdminUsersSection stats={stats} onFacilityProvisioned={refetch} />
         </>
       )}
 

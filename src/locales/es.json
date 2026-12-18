@@ -1740,5 +1740,29 @@
     "residentsTitle": "Residentes",
     "residentsEmpty": "Aún no hay residentes.",
     "legacyLink": "Herramientas del centro"
+  },
+  "adminFacility": {
+    "open": "Añadir centro con director",
+    "title": "Añadir centro con director",
+    "subtitle": "Crea la organización y la cuenta del director en un solo paso.",
+    "nameLabel": "Nombre del centro",
+    "namePlaceholder": "Sunrise Senior Living",
+    "emailLabel": "Correo del director",
+    "emailPlaceholder": "director@example.com",
+    "submit": "Crear centro",
+    "creating": "Creando…",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "errorName": "Introduce el nombre del centro.",
+    "errorEmail": "Introduce un correo electrónico válido.",
+    "errorGeneric": "No se pudo crear el centro.",
+    "errorDevBypass": "La creación requiere una sesión real iniciada — desactiva el rol de vista previa.",
+    "successTitle": "Centro creado",
+    "successBody": "Se envió el correo de acceso. También puedes compartir este enlace con el director:",
+    "successEmailFailed": "El centro existe, pero no se pudo enviar el correo de acceso — comparte este enlace en su lugar:",
+    "reusedAccount": "se reutilizó una cuenta existente",
+    "accessUrl": "URL de acceso",
+    "copyUrl": "Copiar enlace",
+    "copied": "¡Copiado!"
   }
 }
