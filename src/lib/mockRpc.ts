@@ -10,7 +10,7 @@
  * `mockSupabase.ts` and the two cannot form a cycle.
  */
 
-import { readTable, writeTable } from "./mockTables";
+import { readTable, writeTable, genId } from "./mockTables";
 
 /** The dev-bypass mock user id (see AuthContext's dev_bypass_auth branch). */
 const DEV_USER_ID = "dev-user-id";
@@ -40,7 +40,7 @@ const searchProfiles = (params: Record<string, unknown> | undefined, limit: numb
  */
 function acceptOrgInvite(inviteId: string): RpcResult {
   const invites = readTable("org_invites");
-  const invite = invites.find((r: any) => r.id === inviteId);
+  const invite = invites.find((r) => r.id === inviteId);
   if (!invite) {
     return Promise.resolve({ data: null, error: new Error("Invite not found") });
   }
@@ -49,7 +49,7 @@ function acceptOrgInvite(inviteId: string): RpcResult {
   }
 
   const memberships = readTable("org_memberships");
-  if (!memberships.some((m: any) => m.org_id === invite.org_id && m.user_id === DEV_USER_ID)) {
+  if (!memberships.some((m) => m.org_id === invite.org_id && m.user_id === DEV_USER_ID)) {
     memberships.push({
       id: `om-${Date.now()}`,
       org_id: invite.org_id,
@@ -62,7 +62,7 @@ function acceptOrgInvite(inviteId: string): RpcResult {
   }
 
   const roles = readTable("user_roles");
-  if (!roles.some((r: any) => r.user_id === DEV_USER_ID && r.role === invite.role)) {
+  if (!roles.some((r) => r.user_id === DEV_USER_ID && r.role === invite.role)) {
     roles.push({ id: `ur-${Date.now()}`, user_id: DEV_USER_ID, role: invite.role });
     writeTable("user_roles", roles);
   }
@@ -71,7 +71,7 @@ function acceptOrgInvite(inviteId: string): RpcResult {
   invite.accepted_at = new Date().toISOString();
   writeTable("org_invites", invites);
 
-  const org = readTable("organizations").find((o: any) => o.id === invite.org_id);
+  const org = readTable("organizations").find((o) => o.id === invite.org_id);
   return Promise.resolve({
     data: [
       {
@@ -84,6 +84,53 @@ function acceptOrgInvite(inviteId: string): RpcResult {
   });
 }
 
+/**
+ * Mirrors ensure_org_team() from migration 67: create the org's team if
+ * missing, link it via organizations.team_id, and add the member unless
+ * they are already on a team (team_members.user_id is UNIQUE).
+ */
+function ensureOrgTeam(params: Record<string, unknown> | undefined): RpcResult {
+  const orgId = String(params?.p_org_id ?? "");
+  const orgs = readTable("organizations");
+  const org = orgs.find((o) => o.id === orgId);
+  if (!org) {
+    return Promise.resolve({ data: null, error: new Error("Organization not found") });
+  }
+
+  const memberId = String(params?.p_member_id ?? DEV_USER_ID) || DEV_USER_ID;
+  const teams = readTable("teams");
+  const members = readTable("team_members");
+
+  let teamId = (org.team_id as string | undefined) ?? null;
+  if (!teamId) {
+    teamId = `dev-team-${Date.now()}`;
+    teams.push({
+      id: teamId,
+      name: org.name,
+      code: Math.floor(100000 + Math.random() * 900000).toString(),
+      conditions: ["Org Team"],
+      created_by: DEV_USER_ID,
+      created_at: new Date().toISOString(),
+    });
+    writeTable("teams", teams);
+    org.team_id = teamId;
+    writeTable("organizations", orgs);
+  }
+
+  if (!members.some((m) => m.user_id === memberId)) {
+    members.push({
+      id: genId(),
+      team_id: teamId,
+      user_id: memberId,
+      role: "member",
+      created_at: new Date().toISOString(),
+    });
+    writeTable("team_members", members);
+  }
+
+  return Promise.resolve({ data: teamId, error: null });
+}
+
 export function handleRpc(name: string, params?: Record<string, unknown>): RpcResult {
   if (name === "search_profiles") {
     return Promise.resolve({ data: searchProfiles(params, 5), error: null });
@@ -93,7 +140,7 @@ export function handleRpc(name: string, params?: Record<string, unknown>): RpcRe
     const roles = readTable("user_roles");
     const data = searchProfiles(params, 8).map((row) => ({
       ...row,
-      role: roles.find((r: any) => r.user_id === row.user_id)?.role ?? "freebrainer",
+      role: roles.find((r) => r.user_id === row.user_id)?.role ?? "freebrainer",
     }));
     return Promise.resolve({ data, error: null });
   }
@@ -110,7 +157,7 @@ export function handleRpc(name: string, params?: Record<string, unknown>): RpcRe
             user_id: row.user_id,
             display_name: row.display_name ?? null,
             avatar_url: row.avatar_url ?? null,
-            role: roles.find((r: any) => r.user_id === row.user_id)?.role ?? "freebrainer",
+            role: roles.find((r) => r.user_id === row.user_id)?.role ?? "freebrainer",
           },
         ]
       : [];
@@ -119,6 +166,10 @@ export function handleRpc(name: string, params?: Record<string, unknown>): RpcRe
 
   if (name === "accept_org_invite") {
     return acceptOrgInvite(String(params?.p_invite_id ?? ""));
+  }
+
+  if (name === "ensure_org_team") {
+    return ensureOrgTeam(params);
   }
 
   return Promise.resolve({

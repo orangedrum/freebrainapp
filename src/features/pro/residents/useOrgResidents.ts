@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { createManagedLink } from "@/lib/caregiverLink";
+import { ensureOrgTeam } from "@/lib/orgTeam";
 import { useAuth } from "@/contexts/AuthContext";
 
 /** One org-scoped managed FreeBrainer, flattened for the residents list. */
@@ -100,6 +101,9 @@ export function useOrgResidents(orgId: string | null) {
       // Second row: link the resident to the adder (org-tagged so delete_org
       // purges it). Non-fatal on failure — the resident itself already exists.
       await createManagedLink(user.id, created.id, { orgId });
+      // Org-as-team (migration 67): the resident joins the org's own team.
+      // Non-fatal — ensureOrgTeam swallows and logs failures.
+      await ensureOrgTeam(orgId, created.id);
       await fetchResidents();
       return true;
     },

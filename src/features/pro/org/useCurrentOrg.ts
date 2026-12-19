@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { isDevBypassMode } from "@/lib/devBypass";
 import { seedDevProTables } from "@/lib/devBypassProSeed";
+import { syncCurrentUserToOrgTeam } from "@/lib/orgTeam";
 
 /** The signed-in user's active organization, flattened for display. */
 export interface CurrentOrg {
@@ -96,6 +97,11 @@ export function useCurrentOrg() {
       }
 
       setOrg({ id: orgRow.id, name: orgRow.name, role: membership.role });
+
+      // Org-as-team (migration 67): fire-and-forget — puts the signed-in
+      // member on the org's own team once per session. Never blocks render;
+      // a failed sync retries on the next load (see orgTeam.ts).
+      void syncCurrentUserToOrgTeam(orgRow.id);
     } finally {
       setIsLoading(false);
     }
