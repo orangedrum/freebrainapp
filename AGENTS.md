@@ -363,6 +363,7 @@ If an invite is expired or invalid:
 - ❌ Define React components inside other component functions
 - ❌ Import a component file that doesn't exist yet
 - ❌ Run git commands (checkout, commit, pull, push, reset) — user handles all git commands themselves
+- ❌ Delete or rename the platform administrator account (`jeankaluza@gmail.com`) — enforced by migration 68's `auth.users` triggers (both DELETE and email changes raise an exception). This rule outranks any cleanup, testing, or org-deletion task.
 
 ---
 

@@ -85,9 +85,11 @@ function acceptOrgInvite(inviteId: string): RpcResult {
 }
 
 /**
- * Mirrors ensure_org_team() from migration 67: create the org's team if
- * missing, link it via organizations.team_id, and add the member unless
- * they are already on a team (team_members.user_id is UNIQUE).
+ * Mirrors ensure_org_team() from migrations 67 + 69: create the org's
+ * team if missing, link it via organizations.team_id, and put the member
+ * on it — ORG MEMBERSHIP REPLACES A PERSONAL TEAM (owner decision
+ * 2026-12-19): any other team membership is dropped first — one team
+ * per person.
  */
 function ensureOrgTeam(params: Record<string, unknown> | undefined): RpcResult {
   const orgId = String(params?.p_org_id ?? "");
@@ -117,15 +119,19 @@ function ensureOrgTeam(params: Record<string, unknown> | undefined): RpcResult {
     writeTable("organizations", orgs);
   }
 
-  if (!members.some((m) => m.user_id === memberId)) {
-    members.push({
+  if (!members.some((m) => m.user_id === memberId && m.team_id === teamId)) {
+    // Leave any other team first (org replaces personal), then join.
+    const nextMembers = members.filter(
+      (m) => !(m.user_id === memberId && m.team_id !== teamId)
+    );
+    nextMembers.push({
       id: genId(),
       team_id: teamId,
       user_id: memberId,
       role: "member",
       created_at: new Date().toISOString(),
     });
-    writeTable("team_members", members);
+    writeTable("team_members", nextMembers);
   }
 
   return Promise.resolve({ data: teamId, error: null });

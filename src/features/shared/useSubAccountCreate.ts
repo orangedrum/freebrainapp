@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { createManagedLink } from "@/lib/caregiverLink";
+import { ensureOrgTeam } from "@/lib/orgTeam";
 import { isDevBypassUser, createDevSubAccount } from "@/lib/devBypass";
 import { getAvatarUrl } from "@/lib/avatar";
 
@@ -59,8 +60,9 @@ export async function ensureSameTeam(
 
     // If neither has a team, create a new one
     if (!teamId) {
-      console.log("[FB-DEBUG] ensureSameTeam: creating new team for BL + FB");
-      const { data: newTeam, error: teamErr } = await (supabase.from("teams") as any)
+      console.warn("[FB-DEBUG] ensureSameTeam: creating new team for BL + FB");
+      const { data: newTeam, error: teamErr } = await supabase
+        .from("teams")
         .insert({
           name: "My Team",
           created_by: brainLoverId,
@@ -72,8 +74,8 @@ export async function ensureSameTeam(
         console.warn("[FB-DEBUG] ensureSameTeam: failed to create team:", teamErr?.message);
         return;
       }
-      teamId = (newTeam as any).id;
-      console.log("[FB-DEBUG] ensureSameTeam: created new team:", teamId);
+      teamId = newTeam.id;
+      console.warn("[FB-DEBUG] ensureSameTeam: created new team:", teamId);
     }
 
     // Add both BrainLover and FreeBrainer to the team (upsert on user_id unique)
@@ -82,25 +84,35 @@ export async function ensureSameTeam(
       { user_id: brainLoverId, team_id: teamId },
       { user_id: freeBrainerId, team_id: teamId },
     ]) {
-      const { data: existing } = await (supabase.from("team_members") as any)
+      const { data: existing } = await supabase
+        .from("team_members")
         .select("id")
         .eq("user_id", member.user_id)
         .maybeSingle();
       if (!existing) {
-        await (supabase.from("team_members") as any).insert(member);
+        await supabase.from("team_members").insert(member);
       } else {
-        await (supabase.from("team_members") as any)
+        await supabase
+          .from("team_members")
           .update({ team_id: teamId })
           .eq("user_id", member.user_id);
       }
     }
-    console.log("[FB-DEBUG] ensureSameTeam: both members added to team:", teamId);
+    console.warn("[FB-DEBUG] ensureSameTeam: both members added to team:", teamId);
   } catch (e) {
     console.warn("ensureSameTeam error (non-fatal):", e);
   }
 }
 
-export function useSubAccountCreate(caregiverId: string) {
+/**
+ * @param caregiverId — who owns the new sub-account (`managed_by`).
+ * @param orgId — when set (a signed-in org member creating from a Pro
+ * surface), the resident is born ORG-TAGGED: visible to every member of
+ * that org, joining the org's team instead of a personal one, and the
+ * link row is org-owned so delete_org purges it (owner model #2,
+ * migration 69). Consumer callers omit it — behavior unchanged.
+ */
+export function useSubAccountCreate(caregiverId: string, orgId?: string | null) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [form, setForm] = useState<SubAccountForm>(EMPTY_FORM);
@@ -145,24 +157,34 @@ export function useSubAccountCreate(caregiverId: string) {
         .from("managed_freebrainers")
         .insert({
           managed_by: caregiverId,
+          // Org members' sub-accounts are born org-visible (migration 69);
+          // consumer rows stay org_id NULL exactly as before.
+          ...(orgId ? { org_id: orgId } : {}),
           display_name: form.name.trim(),
           avatar_url: getAvatarUrl(form.name.trim()),
           conditions: form.conditions.trim() || null,
           location: form.location.trim() || null,
           diagnosis_story: form.diagnosisStory.trim() || null,
           share_consent: form.shareConsent,
-        } as any)
+        })
         .select("id")
         .single();
 
       if (managedErr) throw managedErr;
       if (!managed) throw new Error("Failed to create managed FreeBrainer");
 
-      const patientId = (managed as any).id;
+      const patientId = managed.id;
 
-      await createManagedLink(caregiverId, patientId);
+      await createManagedLink(caregiverId, patientId, orgId ? { orgId } : {});
 
-      await ensureSameTeam(caregiverId, patientId);
+      // Org members' sub-accounts join the ORG team (migration 69 — org
+      // replaces personal); consumer sub-accounts keep the personal
+      // same-team behavior, unchanged.
+      if (orgId) {
+        await ensureOrgTeam(orgId, patientId);
+      } else {
+        await ensureSameTeam(caregiverId, patientId);
+      }
 
       toast({
         title: t("subAccountModal.createdTitle"),
@@ -171,17 +193,19 @@ export function useSubAccountCreate(caregiverId: string) {
 
       resetForm();
       return managed;
-    } catch (err: any) {
+    } catch (err) {
       toast({
         title: t("subAccountModal.failedTitle"),
-        description: err.message || t("subAccountModal.failedDesc"),
+        description:
+          (err instanceof Error ? err.message : String(err)) ||
+          t("subAccountModal.failedDesc"),
         variant: "destructive",
       });
       return null;
     } finally {
       setIsSaving(false);
     }
-  }, [caregiverId, form, resetForm, t, toast]);
+  }, [caregiverId, orgId, form, resetForm, t, toast]);
 
   return {
     form,

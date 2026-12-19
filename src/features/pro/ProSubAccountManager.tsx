@@ -20,6 +20,7 @@ import { UserPlus, Loader2, ShieldCheck, ChevronDown, ChevronUp } from "lucide-r
 import { supabase } from "@/lib/supabase";
 import { getAvatarUrl } from "@/lib/avatar";
 import { useSubAccountCreate } from "@/features/shared/useSubAccountCreate";
+import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
 
 interface ProSubAccountManagerProps {
   proId: string;
@@ -34,8 +35,11 @@ interface ManagedEntry {
 
 export function ProSubAccountManager({ proId, onCreated }: ProSubAccountManagerProps) {
   const { t } = useTranslation();
+  // Org members see ALL org residents here, not just rows they created
+  // (owner model #2, migration 69); consumers keep the personal list.
+  const { org } = useCurrentOrg();
   const { form, isSaving, updateField, resetForm, createSubAccount } =
-    useSubAccountCreate(proId);
+    useSubAccountCreate(proId, org?.id ?? null);
   const [showForm, setShowForm] = useState(false);
   const [managedList, setManagedList] = useState<ManagedEntry[]>([]);
 
@@ -45,12 +49,12 @@ export function ProSubAccountManager({ proId, onCreated }: ProSubAccountManagerP
       const { data } = await supabase
         .from("managed_freebrainers")
         .select("id, display_name, conditions")
-        .eq("managed_by", proId);
+        .eq(org ? "org_id" : "managed_by", org?.id ?? proId);
       setManagedList(data || []);
     } catch (err) {
       console.error("Failed to load managed sub-accounts:", err);
     }
-  }, [proId]);
+  }, [proId, org]);
 
   useEffect(() => {
     loadManaged();
