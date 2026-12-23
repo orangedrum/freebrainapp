@@ -5,6 +5,8 @@ import { getWellnessParams, setWellnessParams } from "@/lib/symptomStorage";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { isDevBypassUser } from "@/lib/devBypass";
+import { isCaregiverRole } from "@/lib/roles";
+import { fetchVisibleCareLists } from "@/lib/orgScope";
 export interface ProfileData {
   display_name: string;
   avatar_url: string;
@@ -33,6 +35,32 @@ const DEFAULT_PROFILE: ProfileData = {
   caregiver_type: "",
 };
 
+/** A `team_members` row — only team_id is read. */
+interface TeamMemberRow {
+  team_id: string;
+}
+
+/** A `teams` row — only id is read (leave-team guard + delete target). */
+interface TeamRow {
+  id: string;
+  name?: string;
+}
+
+/**
+ * One linked person — the shape shared by BOTH perspectives: a caregiver's
+ * linked FreeBrainer (`patient_id`) and a FreeBrainer's linked BrainLover
+ * (`caregiver_id`). `profiles` is the name/display resolution blob.
+ */
+export interface LinkedPerson {
+  patient_id?: string;
+  caregiver_id?: string;
+  profiles?: {
+    display_name?: string;
+    deletion_scheduled_at?: string | null;
+    share_consent?: boolean;
+  };
+}
+
 /**
  * Centralized profile data hook — all data fetching, state, and mutations
  * for the Profile page. Extracted from the 567-line Profile.tsx monolith.
@@ -49,12 +77,15 @@ export function useProfileData() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [profile, setProfile] = useState<ProfileData>(DEFAULT_PROFILE);
-  const [team, setTeam] = useState<any>(null);
-  const [caregivers, setCaregivers] = useState<any[]>([]);
+  const [team, setTeam] = useState<TeamRow | null>(null);
+  const [caregivers, setCaregivers] = useState<LinkedPerson[]>([]);
   const [selectedPatientForTeam, setSelectedPatientForTeam] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isCaregiver = userRole === "caregiver" || userRole === "pro" || userRole === "brainlover";
+  // Me/Them perspective: consumer caregiver roles + all Pro b2b_* roles —
+  // org members manage every resident of their org (docs/PRO_B2B_PLAN.md;
+  // single list in lib/roles.ts so the b2b_* roles can't be missed again).
+  const isCaregiver = isCaregiverRole(userRole);
 
   // ── Team fetch ──────────────────────────────────────────────
   const fetchTeam = useCallback(async (userId: string) => {
@@ -63,17 +94,19 @@ export function useProfileData() {
       return;
     }
     try {
-      const { data: teamMemberData } = await safeSupabaseQuery<any>(() =>
-        (supabase.from("team_members") as any)
+      const { data: teamMemberData } = await safeSupabaseQuery<TeamMemberRow>(() =>
+        supabase
+          .from("team_members")
           .select("team_id")
           .eq("user_id", userId)
           .maybeSingle()
       );
 
-      if (teamMemberData && (teamMemberData as any).team_id) {
-        const teamId = (teamMemberData as any).team_id;
-        const { data: teamData } = await safeSupabaseQuery<any>(() =>
-          (supabase.from("teams") as any)
+      if (teamMemberData && teamMemberData.team_id) {
+        const teamId = teamMemberData.team_id;
+        const { data: teamData } = await safeSupabaseQuery<TeamRow>(() =>
+          supabase
+            .from("teams")
             .select("*")
             .eq("id", teamId)
             .maybeSingle()
@@ -95,7 +128,7 @@ export function useProfileData() {
             setTeam(teamData);
             return;
           }
-        } catch (e) {}
+        } catch (e) { /* corrupt user_team cache — fall through */ }
       }
 
       const cachedTeam = localStorage.getItem(`dev_team_${userId}`);
@@ -103,7 +136,7 @@ export function useProfileData() {
         try {
           setTeam(JSON.parse(cachedTeam));
           return;
-        } catch (e) {}
+        } catch (e) { /* corrupt dev_team cache — fall through */ }
       }
 
       setTeam(null);
@@ -111,7 +144,7 @@ export function useProfileData() {
       console.warn("Error fetching team:", err);
       const cachedTeam = localStorage.getItem(`dev_team_${userId}`);
       if (cachedTeam) {
-        try { setTeam(JSON.parse(cachedTeam)); return; } catch (e) {}
+        try { setTeam(JSON.parse(cachedTeam)); return; } catch (e) { /* corrupt cache — fall through */ }
       }
       setTeam(null);
     }
@@ -142,7 +175,7 @@ export function useProfileData() {
         if (cachedLinks) {
           try {
             const parsed = JSON.parse(cachedLinks);
-            const devCaregivers = parsed.map((l: any) => {
+            const devCaregivers = parsed.map((l) => {
               const pid = l.patient_id;
               const profileRaw = localStorage.getItem(`dev_patient_profile_${pid}`);
               let display_name = "FreeBrainer";
@@ -154,7 +187,7 @@ export function useProfileData() {
                   display_name = parsedProfile.display_name || display_name;
                   deletion_scheduled_at = parsedProfile.deletion_scheduled_at || null;
                   share_consent = parsedProfile.share_consent || false;
-                } catch (e) {}
+                } catch (e) { /* corrupt dev patient profile — keep defaults */ }
               }
               return {
                 patient_id: pid,
@@ -181,7 +214,7 @@ export function useProfileData() {
       const fetchedSymptoms = getWellnessParams(user.id);
 
       if (profileData) {
-        const p = profileData as any;
+        const p = profileData;
         setProfile({
           display_name: p.display_name || "",
           avatar_url: p.avatar_url || "",
@@ -206,37 +239,35 @@ export function useProfileData() {
       }
 
       if (isCaregiver) {
-        let patientLinks: any[] = [];
+        let patientLinks: LinkedPerson[] = [];
 
-        // ── Fetch managed freebrainers FIRST for name resolution ──
-        let managedMap: Record<string, { display_name?: string; deletion_scheduled_at?: string | null }> = {};
-        const { data: managedFbs } = await supabase
-          .from("managed_freebrainers")
-          .select("id, display_name, deletion_scheduled_at")
-          .eq("managed_by", user.id);
-        if (managedFbs && managedFbs.length > 0) {
-          managedFbs.forEach((m: any) => {
-            managedMap[m.id] = {
-              display_name: m.display_name,
-              deletion_scheduled_at: m.deletion_scheduled_at || null,
-            };
-          });
-        }
+        // ── Managed freebrainers FIRST for name resolution: personal rows
+        //    UNION the user's whole org (orgScope) so every org member sees
+        //    every org resident in the Them tab, not just their own. ──
+        const { managedFreebrainers: managedFbs, caregiverLinks: rawLinks } =
+          await fetchVisibleCareLists(
+            user.id,
+            "id, display_name, deletion_scheduled_at",
+            "patient_id"
+          );
 
-        const { data: rawLinks } = await supabase
-          .from("caregiver_links")
-          .select("patient_id")
-          .eq("caregiver_id", user.id);
+        const managedMap: Record<string, { display_name?: string; deletion_scheduled_at?: string | null }> = {};
+        managedFbs.forEach((m) => {
+          managedMap[m.id] = {
+            display_name: m.display_name,
+            deletion_scheduled_at: m.deletion_scheduled_at || null,
+          };
+        });
 
-        if (rawLinks && rawLinks.length > 0) {
-          const patientIds = rawLinks.map((l: any) => l.patient_id);
+        if (rawLinks.length > 0) {
+          const patientIds = rawLinks.map((l) => l.patient_id);
           const { data: patientProfiles } = await supabase
             .from("profiles")
             .select("user_id, display_name, deletion_scheduled_at")
             .in("user_id", patientIds);
 
-          patientLinks = rawLinks.map((link: any) => {
-            const prof = patientProfiles?.find((p: any) => p.user_id === link.patient_id);
+          patientLinks = rawLinks.map((link) => {
+            const prof = patientProfiles?.find((p) => p.user_id === link.patient_id);
             const managed = managedMap[link.patient_id];
             // Use profiles row first, fall back to managed_freebrainers row
             return {
@@ -251,7 +282,7 @@ export function useProfileData() {
 
         // Add any managed freebrainers not already in caregiver_links
         Object.entries(managedMap).forEach(([id, m]) => {
-          if (!patientLinks.some((p: any) => p.patient_id === id)) {
+          if (!patientLinks.some((p) => p.patient_id === id)) {
             patientLinks.push({
               patient_id: id,
               profiles: { display_name: m.display_name || "FreeBrainer", deletion_scheduled_at: m.deletion_scheduled_at || null },
@@ -262,7 +293,7 @@ export function useProfileData() {
         if (patientLinks.length === 0) {
           const cachedLinks = localStorage.getItem(`dev_caregiver_links_${user.id}`);
           if (cachedLinks) {
-            try { patientLinks = JSON.parse(cachedLinks); } catch (e) {}
+            try { patientLinks = JSON.parse(cachedLinks); } catch (e) { /* corrupt cache — keep empty list */ }
           }
         } else {
           localStorage.setItem(`dev_caregiver_links_${user.id}`, JSON.stringify(patientLinks));
@@ -270,7 +301,7 @@ export function useProfileData() {
 
         if (patientLinks && patientLinks.length > 0) {
           setCaregivers(patientLinks);
-          const firstPatientId = (patientLinks[0] as any).patient_id;
+          const firstPatientId = patientLinks[0].patient_id;
           setSelectedPatientForTeam(firstPatientId);
           await fetchTeam(firstPatientId);
         } else {
@@ -278,21 +309,21 @@ export function useProfileData() {
           await fetchTeam(user.id);
         }
       } else {
-        let caregiverLinks: any[] = [];
+        let caregiverLinks: LinkedPerson[] = [];
         const { data: rawLinks } = await supabase
           .from("caregiver_links")
           .select("caregiver_id")
           .eq("patient_id", user.id);
 
         if (rawLinks && rawLinks.length > 0) {
-          const caregiverIds = rawLinks.map((l: any) => l.caregiver_id);
+          const caregiverIds = rawLinks.map((l) => l.caregiver_id);
           const { data: caregiverProfiles } = await supabase
             .from("profiles")
             .select("user_id, display_name")
             .in("user_id", caregiverIds);
 
-          caregiverLinks = rawLinks.map((link: any) => {
-            const prof = caregiverProfiles?.find((p: any) => p.user_id === link.caregiver_id);
+          caregiverLinks = rawLinks.map((link) => {
+            const prof = caregiverProfiles?.find((p) => p.user_id === link.caregiver_id);
             return {
               caregiver_id: link.caregiver_id,
               profiles: prof || { display_name: "BrainLover Caregiver" },
@@ -303,7 +334,7 @@ export function useProfileData() {
         if (caregiverLinks.length === 0) {
           const cachedLinks = localStorage.getItem(`dev_patient_links_${user.id}`);
           if (cachedLinks) {
-            try { caregiverLinks = JSON.parse(cachedLinks); } catch (e) {}
+            try { caregiverLinks = JSON.parse(cachedLinks); } catch (e) { /* corrupt cache — keep empty list */ }
           }
         } else {
           localStorage.setItem(`dev_patient_links_${user.id}`, JSON.stringify(caregiverLinks));
@@ -314,7 +345,7 @@ export function useProfileData() {
         }
         await fetchTeam(user.id);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error fetching profile:", error);
     } finally {
       setIsLoading(false);
@@ -349,7 +380,7 @@ export function useProfileData() {
           share_consent: profile.share_consent,
           locale: profile.locale,
           updated_at: new Date().toISOString(),
-        } as any, { onConflict: "user_id" });
+        }, { onConflict: "user_id" });
 
       if (error) throw error;
 
@@ -360,7 +391,7 @@ export function useProfileData() {
         title: t("profile.savedTitle", "Profile updated"),
         description: t("profile.savedDesc", "Your profile has been successfully saved."),
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: t("profile.errorTitle", "Error saving profile"),
         description: error.message,
@@ -400,7 +431,7 @@ export function useProfileData() {
         img.src = event.target?.result as string;
       };
       reader.readAsDataURL(file);
-    } catch (error: any) {
+    } catch (error) {
       toast({ title: t("profile.uploadFailed", "Upload failed"), description: error.message, variant: "destructive" });
     }
   }, [toast, t]);
@@ -434,7 +465,7 @@ export function useProfileData() {
         title: t("profile.teamLeftTitle", "Team left"),
         description: t("profile.teamLeftDesc", "You have left the team. Empty teams automatically dissolve."),
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({ title: t("profile.errorLeavingTeam", "Error leaving team"), description: error.message, variant: "destructive" });
     }
   }, [team, user, isCaregiver, selectedPatientForTeam, toast, t]);
@@ -450,7 +481,7 @@ export function useProfileData() {
           .eq("caregiver_id", user.id)
           .eq("patient_id", idToRemove);
 
-        const updated = caregivers.filter((c: any) => c.patient_id !== idToRemove);
+        const updated = caregivers.filter((c) => c.patient_id !== idToRemove);
         setCaregivers(updated);
         localStorage.setItem(`dev_caregiver_links_${user.id}`, JSON.stringify(updated));
 
@@ -465,7 +496,8 @@ export function useProfileData() {
 
         if (isLastPatient) {
           const scheduledAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-          await (supabase.from("profiles") as any)
+          await supabase
+            .from("profiles")
             .update({ deletion_scheduled_at: scheduledAt })
             .eq("user_id", user.id);
 
@@ -490,7 +522,7 @@ export function useProfileData() {
           .eq("patient_id", user.id)
           .eq("caregiver_id", idToRemove);
 
-        const updated = caregivers.filter((c: any) => c.caregiver_id !== idToRemove);
+        const updated = caregivers.filter((c) => c.caregiver_id !== idToRemove);
         setCaregivers(updated);
         localStorage.setItem(`dev_patient_links_${user.id}`, JSON.stringify(updated));
 
@@ -499,7 +531,7 @@ export function useProfileData() {
           description: t("profile.brainLoverRemovedDesc", "BrainLover link has been removed. You can invite another BrainLover at any time."),
         });
       }
-    } catch (err: any) {
+    } catch (err) {
       toast({
         title: t("profile.failedRemoveLink", "Failed to remove link"),
         description: err.message,
@@ -514,7 +546,7 @@ export function useProfileData() {
       fetchProfileData();
     }
 
-    const handleTeamUpdate = (e: any) => {
+    const handleTeamUpdate = (e: CustomEvent) => {
       if (e.detail) setTeam(e.detail);
     };
     window.addEventListener("team_updated", handleTeamUpdate);

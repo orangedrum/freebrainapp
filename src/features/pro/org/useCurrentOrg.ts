@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
-import { isDevBypassMode } from "@/lib/devBypass";
-import { seedDevProTables } from "@/lib/devBypassProSeed";
+import { fetchActiveOrgMembership } from "@/lib/orgScope";
 import { syncCurrentUserToOrgTeam } from "@/lib/orgTeam";
 
 /** The signed-in user's active organization, flattened for display. */
 export interface CurrentOrg {
   id: string;
   name: string;
-  role: string;
-}
-
-/** One membership row (org_id + role) as returned by org_memberships. */
-interface MembershipRow {
-  org_id: string;
   role: string;
 }
 
@@ -53,27 +46,12 @@ export function useCurrentOrg() {
       return;
     }
 
-    // Dev-bypass only: make sure the preview org exists before reading it —
-    // same sanctioned seeding pattern as useBrainLoverData → seedDevCaregiverLinks.
-    if (isDevBypassMode()) seedDevProTables();
-
     setIsLoading(true);
     try {
-      const { data: membership, error: membershipError } = await (supabase
-        .from("org_memberships")
-        .select("org_id, role")
-        .eq("user_id", userId)
-        .eq("status", "active")
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle()) as { data: MembershipRow | null; error: { message: string } | null };
-
-      if (membershipError) {
-        console.warn("[FB-DEBUG] useCurrentOrg membership read failed:", membershipError.message);
-        setOrg(null);
-        return;
-      }
-
+      // Membership read shared with orgScope (one filter set, one code path).
+      // The org row is fetched separately — no PostgREST embed, because the
+      // dev-bypass mock client has no join support (see orgScope.ts).
+      const membership = await fetchActiveOrgMembership(userId);
       if (!membership) {
         setOrg(null);
         return;

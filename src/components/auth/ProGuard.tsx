@@ -4,17 +4,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrainFactLoader } from "@/components/shared/BrainFactLoader";
 import { getDefaultRouteForRole } from "@/components/auth/RoleGuards";
+import { isProRole } from "@/lib/roles";
 
-/**
- * Roles allowed into Pro routes (AGENTS.md §13.3, docs/ROLES.md).
- * `managed_freebrainer` is intentionally absent — hosted residents have no login.
- * Identifiers are `b2b_*` since migrations 63a/63b (docs/ROLES.md §1).
- */
-const PRO_ROLES = ["b2b_director", "b2b_faculty", "b2b_trainer"];
-
-/** Whether a role string is a FreeBrain Pro role. */
-export const isProRole = (role: string | null): boolean =>
-  !!role && PRO_ROLES.includes(role);
+// Single source of truth for the Pro role list lives in lib/roles.ts
+// (shared with the profile/caregiver gates); re-exported here because
+// existing tests and callers import it from ProGuard.
+export { isProRole };
 
 /**
  * ProGuard: gates FreeBrain Pro routes behind a Pro role.
