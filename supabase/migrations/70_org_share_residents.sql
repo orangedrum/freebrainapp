@@ -14,6 +14,13 @@
 -- DEFAULT is `true` (= today's behavior) so nothing changes until a
 -- director flips the switch. Idempotent — safe to run more than once.
 --
+-- SELF-REPAIR (added 2026-12-26): the first run failed with
+--   ERROR 42703: column community_posts.posted_as_pro does not exist
+-- meaning the live database never received migration 03's ALTER TABLE.
+-- Section 0 below re-asserts every column this policy references
+-- (IF NOT EXISTS = no-op when they already exist), so one paste of this
+-- file is enough — no separate repair script needed.
+--
 -- Test criteria (PRO_B2B_PLAN 5.4):
 --   [ ] SELECT share_residents FROM organizations — column exists, true
 --   [ ] With share_residents = false: another account sees NO org-linked
@@ -21,6 +28,18 @@
 --   [ ] With share_residents = true: feed identical to before
 --   [ ] Consumer brainlover posts (no org link) always visible
 -- ============================================================
+
+-- ── 0. Repair: every column the policy below references ──
+-- (community_posts attribution columns were defined in migrations 03
+--  and 27; caregiver_links.org_id in migration 62 — all re-asserted
+--  here with IF NOT EXISTS so this migration cannot fail on them.)
+ALTER TABLE public.community_posts
+  ADD COLUMN IF NOT EXISTS on_behalf_of_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS posted_as_pro BOOLEAN DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS posted_by_id UUID;
+
+ALTER TABLE public.caregiver_links
+  ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES public.organizations(id) ON DELETE SET NULL;
 
 -- ── 1. The switch itself ──
 ALTER TABLE public.organizations
@@ -73,12 +92,16 @@ USING (
   )
 );
 
--- ── 4. Verify ──
+-- ── 4. Verify — expect share_column=1, policy_exists=1, attribution_columns=2 ──
 SELECT
   (SELECT count(*) FROM information_schema.columns
    WHERE table_schema = 'public'
      AND table_name = 'organizations'
-     AND column_name = 'share_residents') AS column_exists,
+     AND column_name = 'share_residents') AS share_column,
   (SELECT count(*) FROM pg_policies
    WHERE tablename = 'community_posts'
-     AND policyname = 'Allow read access to community posts') AS policy_exists;
+     AND policyname = 'Allow read access to community posts') AS policy_exists,
+  (SELECT count(*) FROM information_schema.columns
+   WHERE table_schema = 'public'
+     AND table_name = 'community_posts'
+     AND column_name IN ('posted_as_pro', 'on_behalf_of_id')) AS attribution_columns;

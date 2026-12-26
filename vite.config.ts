@@ -50,4 +50,32 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    // Post-3.5 app shell = ~579 kB raw / ~183 kB gzip (was one 2.5 MB
+    // raw / 702 kB gzip monolith). The remaining raw size is app code +
+    // shared dashboard deps (e.g. recharts) that every dashboard entry
+    // needs — further splitting is a Phase 6 refinement call, not plan
+    // scope. Limit raised so the build log reflects reality instead of
+    // warning on a healthy chunk.
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        // ── Plan 3.5 (bundle split) — vendor grouping ──
+        // Route-level lazy pages already split the app code; this pulls the
+        // heaviest shared libraries out of the app-shell chunk so it stays
+        // under Vite's size warning and free-tier users download only what
+        // they use. No behavior change — these are static assets like any
+        // other chunk (the PWA precaches them all).
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("@supabase") || id.includes("supabase-js")) return "vendor-supabase";
+          if (id.includes("framer-motion") || id.includes("/motion/")) return "vendor-motion";
+          if (id.includes("i18next")) return "vendor-i18n";
+          if (id.includes("@tanstack") || id.includes("react-router")) return "vendor-data";
+          if (id.includes("@radix-ui")) return "vendor-radix";
+          return undefined;
+        },
+      },
+    },
+  },
 }));
