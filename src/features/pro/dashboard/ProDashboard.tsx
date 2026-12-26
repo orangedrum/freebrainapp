@@ -15,8 +15,10 @@ import { useOrgResidents } from "@/features/pro/residents/useOrgResidents";
 import { useOrgCheckins } from "@/features/pro/checkin/useOrgCheckins";
 import { ResidentsSection } from "@/features/pro/dashboard/ResidentsSection";
 import { PointsSummaryCard } from "@/features/pro/dashboard/PointsSummaryCard";
+import { StaffLeaderboardCard } from "@/features/pro/dashboard/StaffLeaderboardCard";
 import { ProxyCheckIn } from "@/features/pro/checkin/ProxyCheckIn";
 import { OrgMembers } from "@/features/pro/org/OrgMembers";
+import { ResidentSharingToggle } from "@/features/pro/org/ResidentSharingToggle";
 
 /**
  * Staggered spring entrance for dashboard sections (plan 2.6 Motion).
@@ -32,11 +34,12 @@ const sectionEnter = (index: number): MotionProps => ({
  * Pro dashboard — the landing screen after org creation (`/pro/account`).
  *
  * Composes Phase 2's core surfaces: org header with the BrainAvatar (2.1 +
- * 2.6 — awake once any resident checked in today), points summary + resident
- * roster with today's status (2.4), add-resident form (2.3, inside
- * ResidentsSection), proxy check-in (2.5) and seat invites (2.2). Sections
- * spring in staggered (Motion). Data hooks live in their feature folders —
- * this file holds no query logic.
+ * 2.6 — awake once any resident checked in today), points summary + staff
+ * points leaderboard (2.8) + resident roster with today's status (2.4),
+ * add-resident form (2.3, inside ResidentsSection), proxy check-in (2.5),
+ * seat invites (2.2) and the director's resident-sharing switch (5.4).
+ * Sections spring in staggered (Motion). Data hooks live in their feature
+ * folders — this file holds no query logic.
  *
  * Gated by ProGuard (a `b2b_*` role, or Platform Admin) — see App.tsx.
  * Subscription-status gating activates in Phase 4 (billing wiring).
@@ -48,9 +51,14 @@ export function ProDashboard() {
   const { residents, isLoading: isLoadingResidents, addResident } = useOrgResidents(
     org?.id ?? null
   );
-  const { totalPoints, checkinCount, checkedInTodayIds, recordCheckIn } = useOrgCheckins(
-    org?.id ?? null
-  );
+  const {
+    totalPoints,
+    myPoints,
+    checkinCount,
+    checkedInTodayIds,
+    staffLeaderboard,
+    recordCheckIn,
+  } = useOrgCheckins(org?.id ?? null);
 
   if (isLoading && !org) {
     return <BrainFactLoader isLoading={isLoading} />;
@@ -99,10 +107,19 @@ export function ProDashboard() {
       </motion.div>
 
       <motion.div {...sectionEnter(1)}>
-        <PointsSummaryCard totalPoints={totalPoints} checkinCount={checkinCount} />
+        <PointsSummaryCard
+          totalPoints={totalPoints}
+          checkinCount={checkinCount}
+          myPoints={myPoints}
+        />
       </motion.div>
 
+      {/* Staff ranking by points recorded (2.8) — hidden until someone records. */}
       <motion.div {...sectionEnter(2)}>
+        <StaffLeaderboardCard entries={staffLeaderboard} />
+      </motion.div>
+
+      <motion.div {...sectionEnter(3)}>
         <ResidentsSection
           residents={residents}
           isLoading={isLoadingResidents}
@@ -111,18 +128,23 @@ export function ProDashboard() {
         />
       </motion.div>
 
-      <motion.div {...sectionEnter(3)}>
+      <motion.div {...sectionEnter(4)}>
         <ProxyCheckIn residents={residents} recordCheckIn={recordCheckIn} />
       </motion.div>
 
       {/* Seat invites (step 2.2) + the seat list with removal (ROLES.md §3)
           — both director-only; FacultyInvite/OrgMembers render null otherwise. */}
-      <motion.div {...sectionEnter(4)}>
+      <motion.div {...sectionEnter(5)}>
         <FacultyInvite />
       </motion.div>
 
-      <motion.div {...sectionEnter(5)}>
+      <motion.div {...sectionEnter(6)}>
         <OrgMembers />
+      </motion.div>
+
+      {/* Director-only public/private sharing switch (5.4) — null otherwise. */}
+      <motion.div {...sectionEnter(7)}>
+        <ResidentSharingToggle />
       </motion.div>
     </div>
   );

@@ -138,6 +138,7 @@ export interface Database {
           share_consent: boolean | null
           onboarding_completed: boolean | null
           age_verified: boolean | null
+          total_score: number | null
           created_at: string
           updated_at: string
         }
@@ -156,6 +157,7 @@ export interface Database {
           share_consent?: boolean | null
           onboarding_completed?: boolean | null
           age_verified?: boolean | null
+          total_score?: number | null
           created_at?: string
           updated_at?: string
         }
@@ -174,6 +176,7 @@ export interface Database {
           share_consent?: boolean | null
           onboarding_completed?: boolean | null
           age_verified?: boolean | null
+          total_score?: number | null
           created_at?: string
           updated_at?: string
         }

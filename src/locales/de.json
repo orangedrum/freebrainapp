@@ -1713,7 +1713,22 @@
     "createCta": "Organisation erstellen",
     "residentsTitle": "Bewohner",
     "residentsEmpty": "Noch keine Bewohner.",
-    "legacyLink": "Einrichtungs-Funktionen"
+    "legacyLink": "Einrichtungs-Funktionen",
+    "pointsMine": "{{count}} Punkte aus deinen Check-ins"
+  },
+  "staffLeaderboard": {
+    "title": "Punkte-Rangliste",
+    "points": "{{count}} Punkte",
+    "you": "Du",
+    "unnamed": "Teammitglied"
+  },
+  "proShare": {
+    "title": "Bewohnerdaten außerhalb der Organisation teilen",
+    "desc": "Ist dies deaktiviert, erscheinen Namen und Aktivitäten von Bewohnern nirgendwo außerhalb Ihres Betreuungsteams — auch nicht im Community-Feed.",
+    "statusOn": "Teilen ist aktiv",
+    "statusOff": "Teilen ist deaktiviert",
+    "saved": "Freigabeeinstellung gespeichert",
+    "saveFailed": "Freigabeeinstellung konnte nicht gespeichert werden"
   },
   "adminFacility": {
     "open": "Einrichtung mit Leitung hinzufügen",

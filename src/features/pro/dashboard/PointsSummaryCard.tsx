@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 interface Props {
   totalPoints: number;
   checkinCount: number;
+  /** Points the signed-in member earned by recording check-ins (step 2.8). */
+  myPoints?: number;
 }
 
 /**
@@ -14,8 +16,9 @@ interface Props {
  * in `useOrgCheckins` from one read — the same rows the resident status badges
  * derive from, so the number on the card always matches the list below it.
  * Verify against SQL: `select sum(points_earned) from managed_checkins where org_id='…'`.
+ * `myPoints` (2.8) is that same sum filtered to `checked_by = you`.
  */
-export function PointsSummaryCard({ totalPoints, checkinCount }: Props) {
+export function PointsSummaryCard({ totalPoints, checkinCount, myPoints }: Props) {
   const { t } = useTranslation();
   return (
     <Card>
@@ -32,6 +35,13 @@ export function PointsSummaryCard({ totalPoints, checkinCount }: Props) {
         <p className="text-sm text-muted-foreground">
           {t("proDash.pointsCheckins", "{{count}} check-ins recorded", { count: checkinCount })}
         </p>
+        {myPoints !== undefined && (
+          <p className="text-sm text-muted-foreground">
+            {t("proDash.pointsMine", "{{count}} points from your check-ins", {
+              count: myPoints,
+            })}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

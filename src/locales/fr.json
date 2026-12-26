@@ -1713,7 +1713,22 @@
     "createCta": "Créer une organisation",
     "residentsTitle": "Résidents",
     "residentsEmpty": "Pas encore de résidents.",
-    "legacyLink": "Outils de l'établissement"
+    "legacyLink": "Outils de l'établissement",
+    "pointsMine": "{{count}} points de vos check-in"
+  },
+  "staffLeaderboard": {
+    "title": "Classement des points",
+    "points": "{{count}} points",
+    "you": "Vous",
+    "unnamed": "Membre de l'équipe"
+  },
+  "proShare": {
+    "title": "Partager les données des résidents hors de l'organisation",
+    "desc": "Désactivé, les noms et activités des résidents n'apparaissent nulle part hors de votre équipe de soins — y compris dans le fil communautaire.",
+    "statusOn": "Partage activé",
+    "statusOff": "Partage désactivé",
+    "saved": "Préférence de partage enregistrée",
+    "saveFailed": "Impossible d'enregistrer la préférence de partage"
   },
   "adminFacility": {
     "open": "Ajouter un établissement avec directeur",

@@ -1711,7 +1711,22 @@
     "createCta": "Create organization",
     "residentsTitle": "Residents",
     "residentsEmpty": "No residents yet.",
-    "legacyLink": "Facility tools"
+    "legacyLink": "Facility tools",
+    "pointsMine": "{{count}} points from your check-ins"
+  },
+  "staffLeaderboard": {
+    "title": "Points leaderboard",
+    "points": "{{count}} points",
+    "you": "You",
+    "unnamed": "Staff member"
+  },
+  "proShare": {
+    "title": "Share resident data outside the org",
+    "desc": "When this is off, resident names and activity never appear outside your care team — including in the community feed.",
+    "statusOn": "Sharing is on",
+    "statusOff": "Sharing is off",
+    "saved": "Sharing preference saved",
+    "saveFailed": "Couldn't save the sharing preference"
   },
   "adminFacility": {
     "open": "Add facility with director",

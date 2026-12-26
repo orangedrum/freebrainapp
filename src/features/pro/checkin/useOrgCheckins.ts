@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
+import { addFreeBrainPoints } from "@/lib/scoreManager";
+import { buildStaffLeaderboard, type StaffLeaderboardEntry } from "./staffLeaderboard";
 
 /** Points credited for one faculty-recorded proxy check-in (migration 02 default). */
 export const POINTS_PER_CHECKIN = 10;
@@ -39,11 +41,44 @@ function localToday(): string {
 export function useOrgCheckins(orgId: string | null) {
   const { user } = useAuth();
   const [checkins, setCheckins] = useState<OrgCheckin[]>([]);
+  const [staffLeaderboard, setStaffLeaderboard] = useState<StaffLeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  /** Display names for the staff leaderboard — profiles are community-readable (Tier 2). */
+  const fetchStaffNames = useCallback(
+    async (rows: OrgCheckin[]): Promise<Map<string, string>> => {
+      const ids = Array.from(
+        new Set(rows.map((row) => row.checked_by).filter((id): id is string => !!id))
+      );
+      const names = new Map<string, string>();
+      if (ids.length === 0) return names;
+      try {
+        const { data, error } = await (supabase
+          .from("profiles")
+          .select("user_id, display_name")
+          .in("user_id", ids)) as {
+          data: { user_id: string; display_name: string | null }[] | null;
+          error: { message: string } | null;
+        };
+        if (error) {
+          console.warn("[FB-DEBUG] staff names read failed:", error.message);
+          return names;
+        }
+        (data ?? []).forEach((profile) => {
+          if (profile.display_name) names.set(profile.user_id, profile.display_name);
+        });
+      } catch (e) {
+        console.warn("[FB-DEBUG] staff names read threw:", e);
+      }
+      return names;
+    },
+    []
+  );
 
   const fetchCheckins = useCallback(async () => {
     if (!orgId) {
       setCheckins([]);
+      setStaffLeaderboard([]);
       setIsLoading(false);
       return;
     }
@@ -60,13 +95,18 @@ export function useOrgCheckins(orgId: string | null) {
       if (error) {
         console.warn("[FB-DEBUG] useOrgCheckins read failed:", error.message);
         setCheckins([]);
+        setStaffLeaderboard([]);
         return;
       }
-      setCheckins(data ?? []);
+      const rows = data ?? [];
+      setCheckins(rows);
+      setStaffLeaderboard(
+        buildStaffLeaderboard(rows, await fetchStaffNames(rows))
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [orgId]);
+  }, [orgId, fetchStaffNames]);
 
   useEffect(() => {
     void fetchCheckins();
@@ -75,16 +115,39 @@ export function useOrgCheckins(orgId: string | null) {
   /**
    * Record (or same-day re-record) a resident's check-in as the signed-in
    * faculty/director. Returns success; refetches so points + badges update.
+   *
+   * Step 2.8: the FIRST record of a resident-day credits the recorder's own
+   * FreeBrain score (`profiles.total_score` via `addFreeBrainPoints`) —
+   * that is what lifts their org team on the team leaderboards. Re-records
+   * are upserts on the same UNIQUE(resident, date) row, so they never
+   * double-credit, and the resident is never credited (hosted residents
+   * have no account). On a failed pre-check we skip the credit rather than
+   * risk double-counting — the check-in itself still records.
    */
   const recordCheckIn = useCallback(
     async (residentId: string): Promise<boolean> => {
       if (!orgId || !user) return false;
+
+      const today = localToday();
+      let wasNew = false;
+      const { data: existing, error: existingError } = await supabase
+        .from("managed_checkins")
+        .select("id")
+        .eq("managed_freebrainer_id", residentId)
+        .eq("checkin_date", today)
+        .maybeSingle();
+      if (existingError) {
+        console.warn("[FB-DEBUG] recordCheckIn pre-check failed:", existingError.message);
+      } else {
+        wasNew = !existing;
+      }
+
       const { error } = await supabase.from("managed_checkins").upsert(
         {
           managed_freebrainer_id: residentId,
           org_id: orgId,
           checked_by: user.id,
-          checkin_date: localToday(),
+          checkin_date: today,
           checkin_status: "moved",
           points_earned: POINTS_PER_CHECKIN,
         },
@@ -94,6 +157,14 @@ export function useOrgCheckins(orgId: string | null) {
         console.warn("[FB-DEBUG] recordCheckIn failed:", error.message);
         return false;
       }
+
+      if (wasNew) {
+        const credited = await addFreeBrainPoints(user.id, POINTS_PER_CHECKIN);
+        if (credited === null) {
+          console.warn("[FB-DEBUG] proxy points not credited for", user.id);
+        }
+      }
+
       await fetchCheckins();
       return true;
     },
@@ -107,11 +178,16 @@ export function useOrgCheckins(orgId: string | null) {
       .map((checkin) => checkin.managed_freebrainer_id)
   );
   const totalPoints = checkins.reduce((sum, checkin) => sum + (checkin.points_earned ?? 0), 0);
+  const myPoints = checkins
+    .filter((checkin) => checkin.checked_by === user?.id)
+    .reduce((sum, checkin) => sum + (checkin.points_earned ?? 0), 0);
 
   return {
     totalPoints,
+    myPoints,
     checkinCount: checkins.length,
     checkedInTodayIds,
+    staffLeaderboard,
     isLoading,
     recordCheckIn,
     refetch: fetchCheckins,

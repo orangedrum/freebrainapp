@@ -1713,7 +1713,22 @@
     "createCta": "Criar organização",
     "residentsTitle": "Residentes",
     "residentsEmpty": "Ainda sem residentes.",
-    "legacyLink": "Ferramentas da unidade"
+    "legacyLink": "Ferramentas da unidade",
+    "pointsMine": "{{count}} pontos das suas check-ins"
+  },
+  "staffLeaderboard": {
+    "title": "Ranking de pontos",
+    "points": "{{count}} pontos",
+    "you": "Você",
+    "unnamed": "Membro da equipe"
+  },
+  "proShare": {
+    "title": "Compartilhar dados dos residentes fora da organização",
+    "desc": "Quando desativado, nomes e atividades dos residentes nunca aparecem fora da sua equipe de cuidados — incluindo no feed da comunidade.",
+    "statusOn": "Compartilhação ativada",
+    "statusOff": "Compartilhação desativada",
+    "saved": "Preferência de compartilhação salva",
+    "saveFailed": "Não foi possível salvar a preferência de compartilhação"
   },
   "adminFacility": {
     "open": "Adicionar instalação com diretor",

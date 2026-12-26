@@ -1742,7 +1742,22 @@
     "createCta": "Crear organización",
     "residentsTitle": "Residentes",
     "residentsEmpty": "Aún no hay residentes.",
-    "legacyLink": "Herramientas del centro"
+    "legacyLink": "Herramientas del centro",
+    "pointsMine": "{{count}} puntos de tus check-ins"
+  },
+  "staffLeaderboard": {
+    "title": "Tabla de puntos",
+    "points": "{{count}} puntos",
+    "you": "Tú",
+    "unnamed": "Miembro del equipo"
+  },
+  "proShare": {
+    "title": "Compartir datos de residentes fuera de la organización",
+    "desc": "Cuando está desactivado, los nombres y la actividad de los residentes nunca aparecen fuera de tu equipo de atención — tampoco en el feed de la comunidad.",
+    "statusOn": "Compartición activada",
+    "statusOff": "Compartición desactivada",
+    "saved": "Preferencia de compartición guardada",
+    "saveFailed": "No se pudo guardar la preferencia de compartición"
   },
   "adminFacility": {
     "open": "Añadir centro con director",
