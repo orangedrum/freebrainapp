@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { addFreeBrainPoints } from "@/lib/scoreManager";
+import { POINTS_PER_CHECKIN } from "@/lib/checkinMirror";
 import { buildStaffLeaderboard, type StaffLeaderboardEntry } from "./staffLeaderboard";
 
-/** Points credited for one faculty-recorded proxy check-in (migration 02 default). */
-export const POINTS_PER_CHECKIN = 10;
+/** Re-exported so same-feature callers keep one import site. */
+export { POINTS_PER_CHECKIN };
 
 /** One org-scoped managed check-in row, flattened for reads. */
 export interface OrgCheckin {
@@ -102,6 +103,16 @@ export function useOrgCheckins(orgId: string | null) {
       setCheckins(rows);
       setStaffLeaderboard(
         buildStaffLeaderboard(rows, await fetchStaffNames(rows))
+      );
+      // Fail-loud verdict (AGENTS.md §12.3): the landing's side of any
+      // landing ↔ Faculty Tools disagreement — pairs with the roster's
+      // `[FB-DEBUG] roster verdict` line.
+      const todayNow = localToday();
+      const todays = rows
+        .filter((row) => row.checkin_date === todayNow)
+        .map((row) => row.managed_freebrainer_id);
+      console.warn(
+        `[FB-DEBUG] landing verdict: today=${todayNow} rows=${rows.length} checkedToday=[${todays.join(", ")}]`
       );
     } finally {
       setIsLoading(false);

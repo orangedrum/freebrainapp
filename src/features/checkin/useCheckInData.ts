@@ -17,6 +17,7 @@ import {
 import { markDevCheckIn, getDevCheckInToday, clearDevCheckIn, isDevBypassUser, isDevBypassMode } from "@/lib/devBypass";
 import { getDevCheckInHistory } from "@/lib/devCheckInHistory";
 import { summarizeCheckIns } from "@/lib/checkinStats";
+import { ensureManagedCheckin, POINTS_PER_CHECKIN } from "@/lib/checkinMirror";
 import { addFreeBrainPoints, getFreeBrainScore } from "@/lib/scoreManager";
 import { postToWall } from "@/lib/postToWall";
 
@@ -505,6 +506,29 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
         }
         if (writeError) throw writeError;
         setHasCheckedInToday(true);
+
+        // ── Pro mirror: landing badges/leaderboard read managed_checkins ──
+        // This flow writes daily_checkins only, so a resident checked in
+        // here showed unchecked on /pro/account. Best-effort ensure of the
+        // managed row (proxy only — a self check-in can never target a
+        // hosted resident; skips non-hosted residents and pre-existing
+        // rows); a NEW row credits the recorder exactly once per
+        // resident-day, matching recordCheckIn's credit — the landing's
+        // later re-record finds the row and never double-credits.
+        if (overrideUserId) {
+          const managedInserted = await ensureManagedCheckin({
+            residentId: writeUserId,
+            checkinDate: today,
+            checkinStatus: checkinStatus || "moved",
+            checkedBy: user?.id || writeUserId,
+            movementType: checkinData.movement_type,
+          });
+          if (managedInserted && user?.id) {
+            addFreeBrainPoints(user.id, POINTS_PER_CHECKIN).catch((e) =>
+              console.warn("[FB-DEBUG] Staff credit after flow mirror failed:", e)
+            );
+          }
+        }
 
         // ── Also write the notes/activity to activity_log ──
         // This ensures the check-in activity shows up in the timeline,

@@ -29,6 +29,16 @@ function localDate(offsetDays = 0): string {
 
 type Row = Record<string, unknown>;
 
+type MockClient = {
+  from(table: string): {
+    upsert(
+      data: Record<string, unknown>,
+      opts?: Record<string, unknown>
+    ): Promise<{ error: unknown }>;
+    insert(data: Record<string, unknown>): Promise<{ error: unknown }>;
+  };
+};
+
 function dailyFor(residentId: string, date: string): Row[] {
   return (readTable("daily_checkins") as Row[]).filter(
     (r) => r.user_id === residentId && r.checkin_date === date
@@ -91,14 +101,6 @@ describe("preview check-in consistency (managed_checkins ⇄ daily_checkins)", (
     const managedBefore = (readTable("managed_checkins") as Row[]).length;
 
     // Simulate the modal's write: a daily row with a generated (non-seed) id.
-    type MockClient = {
-      from(table: string): {
-        upsert(
-          data: Record<string, unknown>,
-          opts?: Record<string, unknown>
-        ): Promise<{ error: unknown }>;
-      };
-    };
     const { error } = await (mockSupabaseClient as unknown as MockClient)
       .from("daily_checkins")
       .upsert(
@@ -156,5 +158,56 @@ describe("preview check-in consistency (managed_checkins ⇄ daily_checkins)", (
     // No duplicate (resident, date) pairs across the union.
     const keys = days.map((d) => `${d.user_id}|${d.checkin_date}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("runtime flow mirror ensures the managed row after a daily-only write", async () => {
+    seedDevProTables();
+    // The full flow's write shape: daily row only — managed absent.
+    const { error } = await (mockSupabaseClient as unknown as MockClient)
+      .from("daily_checkins")
+      .insert({
+        user_id: "dev-mfb-beta",
+        checkin_date: localDate(0),
+        moved: true,
+        checkin_status: "moved",
+        duration_minutes: 25,
+        movement_type: "Guided Video",
+        notes: "",
+        points_earned: 50,
+      });
+    expect(error).toBeNull();
+    expect(managedFor("dev-mfb-beta", localDate(0))).toHaveLength(0);
+
+    const { ensureManagedCheckin } = await import("@/lib/checkinMirror");
+    const params = {
+      residentId: "dev-mfb-beta",
+      checkinDate: localDate(0),
+      checkinStatus: "moved",
+      checkedBy: "dev-staff-rosa",
+      movementType: "Guided Video",
+    };
+
+    // First call inserts the managed row the landing badge reads.
+    expect(await ensureManagedCheckin(params)).toBe(true);
+    const mirrored = managedFor("dev-mfb-beta", localDate(0));
+    expect(mirrored).toHaveLength(1);
+    expect(mirrored[0].org_id).toBe("dev-org-pro");
+    expect(mirrored[0].checked_by).toBe("dev-staff-rosa");
+    expect(mirrored[0].checkin_status).toBe("moved");
+
+    // Idempotent: a second call never duplicates the resident-day row.
+    expect(await ensureManagedCheckin(params)).toBe(false);
+    expect(managedFor("dev-mfb-beta", localDate(0))).toHaveLength(1);
+
+    // A linked (non-hosted) resident has no managed row — skipped, and
+    // nothing is inserted for them.
+    const before = (readTable("managed_checkins") as Row[]).length;
+    expect(
+      await ensureManagedCheckin({
+        ...params,
+        residentId: "11111111-1111-4111-8111-111111111111",
+      })
+    ).toBe(false);
+    expect((readTable("managed_checkins") as Row[]).length).toBe(before);
   });
 });

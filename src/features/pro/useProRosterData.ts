@@ -70,10 +70,13 @@ export function useProRosterData(proId: string | undefined) {
         return;
       }
 
-      // 3. Fetch profiles for all FreeBrainers
+      // 3. Fetch profiles for all FreeBrainers. `profiles` has NO
+      // `condition` column (it lives in medical_profiles) — selecting it
+      // made PostgREST 400 the WHOLE query, silently zeroing profile
+      // names/conditions for linked residents.
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("user_id, display_name, condition")
+        .select("user_id, display_name")
         .in("user_id", allIds);
 
       const profileMap = new Map<string, any>();
@@ -123,13 +126,31 @@ export function useProRosterData(proId: string | undefined) {
         recentDatesMap.set(uid, Array.from(new Set(rows.map((r) => r.checkin_date))));
       });
 
+      // Fail-loud verdict (AGENTS.md §12.3): one line naming exactly what
+      // the roster queried and what the union returned, so a landing ↔
+      // roster disagreement is diagnosable from a single console paste
+      // instead of a theory (ids expose duplicate/mismatched residents,
+      // dates expose timezone/format drift, unionRows=0 exposes RLS).
+      console.warn(
+        `[FB-DEBUG] roster verdict: today=${todayStr} entries=[${(() => {
+          const flags = allIds.map((id) => {
+            const name = profileMap.get(id)?.display_name || managedNames.get(id) || "?";
+            return `${name}#${id}=${checkedInTodayIds.has(id) ? "Y" : "N"}`;
+          });
+          return flags.join(", ");
+        })()}] unionRows=${recentCheckins.length} unionSample=${recentCheckins
+          .slice(-8)
+          .map((d) => `${d.user_id}@${d.checkin_date}`)
+          .join(" ")}`
+      );
+
       // 7. Build roster entries
       const entries: RosterEntry[] = allIds.map((id) => {
         const profile = profileMap.get(id);
         return {
           user_id: id,
           display_name: profile?.display_name || managedNames.get(id) || "FreeBrainer",
-          condition: profile?.condition || managedConditions.get(id) || null,
+          condition: managedConditions.get(id) || null,
           has_checked_in_today: checkedInTodayIds.has(id),
           streak: streakMap.get(id) || 0,
           recent_checkin_dates: recentDatesMap.get(id) || [],

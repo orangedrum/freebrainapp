@@ -53,10 +53,19 @@ export function BrainLoverCheckInModal({
   // false before checking hasCheckedInToday.
   return (
     <CheckInFlow
-      checkInData={ci as any}
+      checkInData={ci}
       isOpen={isOpen}
       onOpenChange={handleOpenChange}
       perspective="proxy"
+      // This modal is ONLY ever opened by a deliberate click (the status
+      // card's "Check-in Your FreeBrainer" CTA), never auto-opened. The
+      // already-checked-in auto-close in CheckInFlow exists for stale
+      // AUTO-opens — here it made a deliberate click flash and vanish
+      // whenever the resident already had a row with points (data the
+      // status card hadn't caught up with yet). A deliberate click always
+      // gets the full flow; re-records for the same day work the same way
+      // the Keep Moving card's bonus session does.
+      allowBonusSession
       onComplete={() => {
         // Mystery box handles closing via its "Finish" button.
       }}
