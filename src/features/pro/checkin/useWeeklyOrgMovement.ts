@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchVisibleCareLists } from "@/lib/orgScope";
-import { buildWeeklyMovement, type DailyMovementRow, type WeeklyMovementPoint } from "./weeklyMovement";
+import { fetchVisibleCareLists, fetchResidentCheckinDays } from "@/lib/orgScope";
+import { buildWeeklyMovement, type WeeklyMovementPoint } from "./weeklyMovement";
 
 /**
  * useWeeklyOrgMovement — the merged Movement Insights series for the
@@ -50,18 +49,13 @@ export function useWeeklyOrgMovement() {
 
       const since = new Date();
       since.setDate(since.getDate() - 35);
-      const { data, error } = await supabase
-        .from("daily_checkins")
-        .select("user_id, checkin_date, duration_minutes, moved, symptom_levels")
-        .in("user_id", residentIds)
-        .gte("checkin_date", since.toISOString().split("T")[0])
-        .order("checkin_date", { ascending: true });
-      if (error) {
-        console.warn("[FB-DEBUG] weekly movement read failed:", error.message);
-        setPoints([]);
-        return;
-      }
-      setPoints(buildWeeklyMovement((data ?? []) as DailyMovementRow[], { weeks: 4 }));
+      // Union read (orgScope): landing-recorded check-ins count here
+      // even if their daily_checkins mirror was blocked in prod.
+      const days = await fetchResidentCheckinDays(
+        residentIds,
+        since.toISOString().split("T")[0]
+      );
+      setPoints(buildWeeklyMovement(days, { weeks: 4 }));
     } catch (e) {
       console.warn("[FB-DEBUG] weekly movement read threw:", e);
       setPoints([]);

@@ -168,23 +168,42 @@ export function useOrgCheckins(orgId: string | null) {
       // lets org members write them. Best-effort: the managed row above
       // is the points source of truth, so a mirror failure logs loudly
       // but never rolls back a recorded check-in.
-      const { error: mirrorError } = await supabase
+      // Existence-check then insert-or-update, NOT upsert: no
+      // UNIQUE(user_id, checkin_date) exists in migrations, so an
+      // ON CONFLICT upsert can fail outright in production while
+      // succeeding against the mock client. Same pre-check shape as
+      // the managed write above.
+      const mirrorRow = {
+        user_id: residentId,
+        checkin_date: today,
+        moved: true,
+        checkin_status: "moved",
+        duration_minutes: 20,
+        movement_type: "Guided Video",
+        notes: "",
+        points_earned: POINTS_PER_CHECKIN,
+      };
+      const { data: existingDaily, error: dailyReadError } = await supabase
         .from("daily_checkins")
-        .upsert(
-          {
-            user_id: residentId,
-            checkin_date: today,
-            moved: true,
-            checkin_status: "moved",
-            duration_minutes: 20,
-            movement_type: "Guided Video",
-            notes: "",
-            points_earned: POINTS_PER_CHECKIN,
-          },
-          { onConflict: "user_id,checkin_date" }
+        .select("id")
+        .eq("user_id", residentId)
+        .eq("checkin_date", today)
+        .maybeSingle();
+      if (dailyReadError) {
+        console.warn("[FB-DEBUG] recordCheckIn daily mirror pre-check failed:", dailyReadError.message);
+      }
+      const mirrorResult = existingDaily
+        ? await supabase
+            .from("daily_checkins")
+            .update(mirrorRow)
+            .eq("user_id", residentId)
+            .eq("checkin_date", today)
+        : await supabase.from("daily_checkins").insert(mirrorRow);
+      if (mirrorResult.error) {
+        console.warn(
+          "[FB-DEBUG] recordCheckIn daily_checkins mirror failed:",
+          mirrorResult.error.message
         );
-      if (mirrorError) {
-        console.warn("[FB-DEBUG] recordCheckIn daily_checkins mirror failed:", mirrorError.message);
       }
 
       if (wasNew) {

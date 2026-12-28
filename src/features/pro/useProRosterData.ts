@@ -13,7 +13,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { fetchVisibleCareLists } from "@/lib/orgScope";
+import { fetchVisibleCareLists, fetchResidentCheckinDays } from "@/lib/orgScope";
 import { summarizeCheckIns, type CheckInRow } from "@/lib/checkinStats";
 
 export interface RosterEntry {
@@ -98,19 +98,18 @@ export function useProRosterData(proId: string | undefined) {
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       const sinceStr = thirtyDaysAgo.toISOString().split("T")[0];
 
-      const { data: recentCheckins } = await supabase
-        .from("daily_checkins")
-        .select("user_id, checkin_date, checkin_status, moved")
-        .in("user_id", allIds)
-        .gte("checkin_date", sinceStr)
-        .order("checkin_date", { ascending: true });
+      // Union of managed_checkins + daily_checkins (orgScope): the
+      // landing records into managed first, so today/streak here can
+      // never disagree with the landing even if the daily mirror is
+      // blocked in production.
+      const recentCheckins = await fetchResidentCheckinDays(allIds, sinceStr);
 
       const todayDate = new Date();
       const pad = (n: number) => String(n).padStart(2, "0");
       const todayStr = `${todayDate.getFullYear()}-${pad(todayDate.getMonth() + 1)}-${pad(todayDate.getDate())}`;
 
       const rowsByUser = new Map<string, CheckInRow[]>();
-      (recentCheckins || []).forEach((c: any) => {
+      recentCheckins.forEach((c) => {
         if (!rowsByUser.has(c.user_id)) rowsByUser.set(c.user_id, []);
         rowsByUser.get(c.user_id)!.push(c);
       });

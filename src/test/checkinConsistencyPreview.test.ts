@@ -1,7 +1,15 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { mockSupabaseClient } from "@/lib/mockSupabase";
 import { seedDevProTables } from "@/lib/devBypassProSeed";
 import { readTable, writeTable } from "@/lib/mockTables";
+import { fetchResidentCheckinDays } from "@/lib/orgScope";
+
+// The union helper reads through `@/lib/supabase` — point it at the
+// real mock client so this test exercises the actual preview path.
+vi.mock("@/lib/supabase", async () => {
+  const { mockSupabaseClient } = await import("@/lib/mockSupabase");
+  return { supabase: mockSupabaseClient };
+});
 
 /**
  * One resident check-in = one event in TWO tables (`managed_checkins`
@@ -116,5 +124,37 @@ describe("preview check-in consistency (managed_checkins ⇄ daily_checkins)", (
     expect(healed[0].org_id).toBe("dev-org-pro");
     // Exactly one new managed row — the 28-day seed history was NOT backfilled.
     expect((readTable("managed_checkins") as Row[]).length).toBe(managedBefore + 1);
+  });
+
+  it("union read returns managed-only days (the prod roster case)", async () => {
+    seedDevProTables();
+    // Managed-only day for Beta (mirror blocked/absent): the union read
+    // the roster now uses must still surface it.
+    writeTable("managed_checkins", [
+      ...(readTable("managed_checkins") as Row[]),
+      {
+        id: "managed-only-beta",
+        org_id: "dev-org-pro",
+        managed_freebrainer_id: "dev-mfb-beta",
+        checked_by: "dev-staff-rosa",
+        checkin_date: localDate(0),
+        checkin_status: "moved",
+        points_earned: 10,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+
+    const days = await fetchResidentCheckinDays(
+      ["dev-mfb-alpha", "dev-mfb-beta"],
+      localDate(-30)
+    );
+    const betaToday = days.filter(
+      (d) => d.user_id === "dev-mfb-beta" && d.checkin_date === localDate(0)
+    );
+    expect(betaToday).toHaveLength(1);
+    expect(betaToday[0].moved).toBe(true);
+    // No duplicate (resident, date) pairs across the union.
+    const keys = days.map((d) => `${d.user_id}|${d.checkin_date}`);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

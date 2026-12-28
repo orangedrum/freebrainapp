@@ -24,7 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar, Activity, Flame } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { fetchResidentCheckinDays } from "@/lib/orgScope";
 import { summarizeCheckIns } from "@/lib/checkinStats";
 import { SymptomMovementChart } from "@/components/shared/SymptomMovementChart";
 
@@ -61,17 +61,25 @@ export function ProFreeBrainerDetailDrawer({
     try {
       // No `streak_count` column exists (no migration) — selecting it
       // failed the whole query in production. Streak is computed from
-      // the dates via the shared summarizeCheckIns instead.
-      const { data } = await supabase
-        .from("daily_checkins")
-        .select("id, created_at, checkin_date, movement_type, duration_minutes")
-        .eq("user_id", uid)
-        .order("created_at", { ascending: false })
-        .limit(30);
+      // the dates via the shared summarizeCheckIns instead. History is
+      // the union read (orgScope): landing-recorded check-ins whose
+      // daily mirror was blocked still appear here.
+      const since = new Date();
+      since.setDate(since.getDate() - 90);
+      const days = await fetchResidentCheckinDays([uid], since.toISOString().split("T")[0]);
 
-      const rows = (data || []) as CheckInHistoryEntry[];
+      const rows: CheckInHistoryEntry[] = days
+        .slice(-30)
+        .reverse()
+        .map((d) => ({
+          id: `${d.user_id}|${d.checkin_date}`,
+          created_at: `${d.checkin_date}T12:00:00`,
+          checkin_date: d.checkin_date,
+          movement_type: d.movement_type,
+          duration_minutes: d.duration_minutes,
+        }));
       setHistory(rows);
-      setLatestStreak(summarizeCheckIns(rows).streak);
+      setLatestStreak(summarizeCheckIns(days).streak);
     } catch (err) {
       console.error("Error loading check-in history:", err);
     } finally {

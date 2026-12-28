@@ -132,6 +132,97 @@ export async function fetchVisibleCareLists(
   };
 }
 
+/** One resident check-in day, merged from both check-in tables. */
+export interface ResidentCheckinDay {
+  user_id: string;
+  checkin_date: string;
+  checkin_status: string | null;
+  moved: boolean;
+  duration_minutes: number | null;
+  movement_type: string | null;
+  symptom_levels?: unknown;
+}
+
+/**
+ * Resident check-in days from BOTH tables, deduplicated by
+ * (resident, date) — `daily_checkins` wins where both have the day.
+ *
+ * Why two sources: recording writes `managed_checkins` (landing) and
+ * mirrors to `daily_checkins`, but the mirror can be blocked in
+ * production (RLS via is_linked_brainlover, or no UNIQUE(user_id,
+ * checkin_date) for the upsert). Every read surface (roster, weekly
+ * chart, drawer) previously read `daily_checkins` only, so a blocked
+ * mirror made a recorded check-in invisible everywhere except the
+ * landing. Unioning at this single read point makes the surfaces
+ * agree by construction. A failed source logs [FB-DEBUG] and the
+ * other source still serves (AGENTS.md §12.3 fail-loud, not fail-silent).
+ */
+export async function fetchResidentCheckinDays(
+  residentIds: string[],
+  sinceDate: string
+): Promise<ResidentCheckinDay[]> {
+  if (residentIds.length === 0) return [];
+
+  const byKey = new Map<string, ResidentCheckinDay>();
+
+  // Managed first so daily rows (richer: duration/type/symptoms) win ties.
+  try {
+    const { data, error } = await supabase
+      .from("managed_checkins")
+      .select("managed_freebrainer_id, checkin_date, checkin_status")
+      .in("managed_freebrainer_id", residentIds)
+      .gte("checkin_date", sinceDate)
+      .order("checkin_date", { ascending: true });
+    if (error) {
+      console.warn("[FB-DEBUG] fetchResidentCheckinDays managed read failed:", error.message);
+    } else {
+      for (const r of (data ?? []) as Array<Record<string, unknown>>) {
+        const status = (r.checkin_status as string | null) ?? null;
+        byKey.set(`${r.managed_freebrainer_id}|${r.checkin_date}`, {
+          user_id: String(r.managed_freebrainer_id),
+          checkin_date: String(r.checkin_date),
+          checkin_status: status,
+          moved: status === "moved",
+          duration_minutes: status === "moved" ? 20 : 0,
+          movement_type: null,
+        });
+      }
+    }
+  } catch (e) {
+    console.warn("[FB-DEBUG] fetchResidentCheckinDays managed read threw:", e);
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("daily_checkins")
+      .select("user_id, checkin_date, checkin_status, moved, duration_minutes, movement_type, symptom_levels")
+      .in("user_id", residentIds)
+      .gte("checkin_date", sinceDate)
+      .order("checkin_date", { ascending: true });
+    if (error) {
+      console.warn("[FB-DEBUG] fetchResidentCheckinDays daily read failed:", error.message);
+    } else {
+      for (const r of (data ?? []) as Array<Record<string, unknown>>) {
+        byKey.set(`${r.user_id}|${r.checkin_date}`, {
+          user_id: String(r.user_id),
+          checkin_date: String(r.checkin_date),
+          checkin_status: (r.checkin_status as string | null) ?? null,
+          moved: !!r.moved,
+          duration_minutes: (r.duration_minutes as number | null) ?? null,
+          movement_type: (r.movement_type as string | null) ?? null,
+          symptom_levels: r.symptom_levels,
+        });
+      }
+    }
+  } catch (e) {
+    console.warn("[FB-DEBUG] fetchResidentCheckinDays daily read threw:", e);
+  }
+
+  return Array.from(byKey.values()).sort((a, b) =>
+    a.checkin_date < b.checkin_date ? -1 : a.checkin_date > b.checkin_date ? 1 : 0
+  );
+}
+
 /**
  * One non-fatal select. List surfaces degrade to [] with a logged verdict
  * ([FB-DEBUG], AGENTS.md §12.3) instead of crashing the whole dashboard.
