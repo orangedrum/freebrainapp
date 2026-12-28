@@ -8,6 +8,8 @@ import { isProRole } from "@/components/auth/ProGuard";
 import { mockSupabaseClient } from "@/lib/mockSupabase";
 import { readTable, writeTable } from "@/lib/mockTables";
 import { seedDevProTables } from "@/lib/devBypassProSeed";
+import { buildStaffLeaderboard } from "@/features/pro/checkin/staffLeaderboard";
+import { buildResidentLeaderboard } from "@/features/pro/checkin/residentLeaderboard";
 
 /**
  * Pro isolation tests — AGENTS.md §13.3 (flags OFF by default) and
@@ -107,10 +109,53 @@ describe("seedDevProTables (dev-bypass Pro preview)", () => {
     seedDevProTables(); // second call must be a no-op
 
     expect(readTable("organizations")).toHaveLength(1);
-    expect(readTable("org_memberships")).toHaveLength(1);
+    expect(readTable("organizations")[0].share_residents).toBe(true);
+    expect(readTable("organizations")[0].name).toBe("Facility Dashboard");
+    expect(readTable("org_memberships")).toHaveLength(3);
     expect(readTable("managed_freebrainers")).toHaveLength(2);
-    expect(readTable("managed_checkins")).toHaveLength(2);
+    expect(readTable("managed_checkins")).toHaveLength(3);
     expect(readTable("managed_checkins").every((r) => r.org_id === "dev-org-pro")).toBe(true);
+
+    // Check-ins are attributed to the two faculty seats (not the director),
+    // so the staff "Points leaderboard" ranks faculty only.
+    const checkinsById = new Map(readTable("managed_checkins").map((r) => [r.id, r]));
+    expect(checkinsById.get("dev-mci-alpha-today").checked_by).toBe("dev-staff-sam");
+    expect(checkinsById.get("dev-mci-alpha-yesterday-staff").checked_by).toBe("dev-staff-sam");
+    expect(checkinsById.get("dev-mci-beta-yesterday").checked_by).toBe("dev-staff-rosa");
+    // No seeded check-in may be recorded by the admin seat.
+    expect(
+      readTable("managed_checkins").every((r) => r.checked_by !== "dev-user-id")
+    ).toBe(true);
+
+    // The staff leaderboard ranks the two faculty seats (not the director).
+    const profileNames = new Map(
+      readTable("profiles").map((r: any) => [r.user_id, r.display_name])
+    );
+    const staff = buildStaffLeaderboard(readTable("managed_checkins"), profileNames);
+    expect(staff.map((e) => e.name)).toEqual(["Sam Preview", "Rosa Sample"]);
+    expect(staff.map((e) => e.points)).toEqual([20, 10]);
+
+    // The residents leaderboard lists the roster (Avery, Robin) ranked by
+    // distinct check-in days.
+    const residentRows = readTable("managed_freebrainers").map((r: any) => ({
+      id: r.id,
+      display_name: r.display_name,
+    }));
+    const residentBoard = buildResidentLeaderboard(readTable("managed_checkins"), residentRows);
+    expect(residentBoard.map((e) => e.name)).toEqual(["Avery Preview", "Robin Sample"]);
+    expect(residentBoard.map((e) => e.days)).toEqual([2, 1]);
+
+    // Previewing another Pro role moves the seat's role — and moves it back —
+    // so `b2b_faculty` never renders director-only controls.
+    const seatOfDevUser = () =>
+      readTable("org_memberships").find((m) => m.user_id === "dev-user-id");
+    localStorage.setItem("dev_role_override", "b2b_faculty");
+    seedDevProTables();
+    expect(seatOfDevUser().role).toBe("b2b_faculty");
+    localStorage.setItem("dev_role_override", "b2b_director");
+    seedDevProTables();
+    expect(seatOfDevUser().role).toBe("b2b_director");
+    localStorage.removeItem("dev_role_override");
 
     // An admin-created resident (UI insert) must survive any later re-seed.
     writeTable("managed_freebrainers", [

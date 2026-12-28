@@ -16,7 +16,7 @@
  * Pro-only sections (roster, facility overview, detail drawer) are NOT here —
  * they live in the Pro dashboard page and compose independently.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -29,12 +29,21 @@ import { ManagedSubAccountModal } from "@/features/shared/ManagedSubAccountModal
 import { FreeBrainerStatusCard, EmptyFreeBrainerState } from "@/features/brainlover/FreeBrainerStatusCard";
 import { FreeBrainerSelector } from "@/features/brainlover/FreeBrainerSelector";
 import { BrainLoverInsightsChart } from "@/features/brainlover/BrainLoverInsightsChart";
+import { BrainLoverCheckInModal } from "@/features/brainlover/BrainLoverCheckInModal";
 import { BrainLoverStreakRatioCard } from "@/features/brainlover/BrainLoverStreakRatioCard";
 import { BrainLoverTabbedLeaderboard } from "@/features/brainlover/BrainLoverTabbedLeaderboard";
 import { DailyActionsIndicator } from "@/features/brainlover/DailyActionsIndicator";
 import { useBrainLoverData } from "@/features/brainlover/useBrainLoverData";
 
-export function BrainLoverBase({ showBulkInvite = false }: { showBulkInvite?: boolean }) {
+export function BrainLoverBase({
+  showBulkInvite = false,
+  insightsSlot,
+}: {
+  showBulkInvite?: boolean;
+  /** Replaces the per-patient Aha insights chart (e.g. the org weekly
+      aggregate on the legacy /pro page for b2b members). */
+  insightsSlot?: ReactNode;
+}) {
   const { t } = useTranslation();
   const { user } = useAuth();
 
@@ -49,6 +58,7 @@ export function BrainLoverBase({ showBulkInvite = false }: { showBulkInvite?: bo
   const [showBulkInviteModal, setShowBulkInviteModal] = useState(false);
   const [showSubAccountModal, setShowSubAccountModal] = useState(false);
   const [showCalendlyModal, setShowCalendlyModal] = useState(false);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [scoreBoostKey, setScoreBoostKey] = useState(0);
 
   if (isLoading) {
@@ -131,6 +141,7 @@ export function BrainLoverBase({ showBulkInvite = false }: { showBulkInvite?: bo
           onHasEncouragedChange={setHasEncouragedToday}
           onHasBoostedChange={setHasBoostedToday}
           onBoostComplete={() => setScoreBoostKey((k) => k + 1)}
+          onCheckIn={() => setShowCheckInModal(true)}
         />
       ) : (
         <EmptyFreeBrainerState
@@ -164,10 +175,25 @@ export function BrainLoverBase({ showBulkInvite = false }: { showBulkInvite?: bo
         />
       )}
 
-      {/* ── Aha Insights chart ── */}
-      <BrainLoverInsightsChart patient={patient} />
+      {/* ── Aha Insights chart (or the page-supplied aggregate slot) ── */}
+      {insightsSlot !== undefined ? insightsSlot : <BrainLoverInsightsChart patient={patient} />}
 
       {/* ── Modals ── */}
+
+      {/* Proxy check-in — the status card's "Check-in Your FreeBrainer"
+          CTA lands here (same modal the consumer dashboard wires). */}
+      {patient && (
+        <BrainLoverCheckInModal
+          isOpen={showCheckInModal}
+          onOpenChange={(open) => {
+            setShowCheckInModal(open);
+            if (!open) loadDashboardData();
+          }}
+          patientId={patient.user_id}
+          patientEmail={patient.email}
+          onCheckedIn={loadDashboardData}
+        />
+      )}
 
       <CalendlyModal
         isOpen={showCalendlyModal}

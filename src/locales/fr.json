@@ -245,6 +245,10 @@
     "notifying": "Notification de l'équipe..."
   },
   "caregiverDashboard": {
+    "symptomCorrelation": "Corrélation des symptômes",
+    "private": "Privé",
+    "mustEnableSharing": "{{name}} doit activer le partage HIPAA / Mur dans les paramètres pour afficher le graphique de tendances.",
+    "chartDesc": "Montre visuellement comment un mouvement régulier réduit directement la gravité des symptômes.",
     "inviteAnotherFreeBrainer": "Inviter FreeBrainer",
     "inviteBrainLover": "Inviter BrainLover",
     "pendingChildFallback": "Votre FreeBrainer",
@@ -1104,6 +1108,18 @@
       "noHistory": "Aucun historique de check-in disponible pour l'instant.",
       "checkInRecorded": "Check-in enregistré"
     },
+    "weeklyMovement": {
+      "title": "Corrélation des symptômes",
+      "description": "Moyenne hebdomadaire du mouvement et du bien-être général de tous les résidents.",
+      "loading": "Chargement des données hebdomadaires...",
+      "empty": "Aucun enregistrement pour le moment.",
+      "tooltipMovement": "Mouvement moy. :",
+      "tooltipWellness": "Bien-être moy. :",
+      "tooltipCheckins": "{{count}} enregistrements cette semaine",
+      "legendMovement": "Mouvement moy. (min/sem.)",
+      "legendWellness": "Bien-être moy. (1-10)",
+      "note": "Chaque repère représente une semaine : minutes moyennes de mouvement et bien-être général moyen de tous les résidents. Cliquez sur un résident dans la liste pour ses informations individuelles."
+    },
     "bulkInvite": {
       "title": "Invitations Groupées FreeBrainers",
       "description": "Invitez plusieurs FreeBrainers à la fois par e-mail. Chacun recevra un lien magique pour rejoindre."
@@ -1717,10 +1733,15 @@
     "pointsMine": "{{count}} points de vos check-in"
   },
   "staffLeaderboard": {
-    "title": "Classement des points",
+    "title": "Classement des membres",
     "points": "{{count}} points",
     "you": "Vous",
     "unnamed": "Membre de l'équipe"
+  },
+  "residentLeaderboard": {
+    "title": "Classement des Résidents",
+    "days": "{{count}} jours de check-in",
+    "points": "{{count}} points"
   },
   "proShare": {
     "title": "Partager les données des résidents hors de l'organisation",

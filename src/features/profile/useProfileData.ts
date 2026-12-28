@@ -156,52 +156,6 @@ export function useProfileData() {
     try {
       setIsLoading(true);
 
-      // ── Dev-bypass: skip Supabase, load from localStorage ──
-      // ── Dev-bypass: skip Supabase, load from localStorage ──
-      // The mock client handles data queries, but for the profile page
-      // we still need to set up the dev admin profile + caregivers from
-      // localStorage since the mock tables may not have all the data.
-      if (isDevBypassUser(user.id)) {
-        const fetchedSymptoms = getWellnessParams(user.id);
-        setProfile({
-          ...DEFAULT_PROFILE,
-          display_name: "Dev Admin",
-          avatar_url: "",
-          symptoms: fetchedSymptoms,
-        });
-        setTeam(null);
-
-        const cachedLinks = localStorage.getItem(`dev_caregiver_links_${user.id}`);
-        if (cachedLinks) {
-          try {
-            const parsed = JSON.parse(cachedLinks);
-            const devCaregivers = parsed.map((l) => {
-              const pid = l.patient_id;
-              const profileRaw = localStorage.getItem(`dev_patient_profile_${pid}`);
-              let display_name = "FreeBrainer";
-              let deletion_scheduled_at: string | null = null;
-              let share_consent = false;
-              if (profileRaw) {
-                try {
-                  const parsedProfile = JSON.parse(profileRaw);
-                  display_name = parsedProfile.display_name || display_name;
-                  deletion_scheduled_at = parsedProfile.deletion_scheduled_at || null;
-                  share_consent = parsedProfile.share_consent || false;
-                } catch (e) { /* corrupt dev patient profile — keep defaults */ }
-              }
-              return {
-                patient_id: pid,
-                profiles: { display_name, deletion_scheduled_at, share_consent },
-              };
-            });
-            setCaregivers(devCaregivers);
-          } catch (e) { setCaregivers([]); }
-        } else {
-          setCaregivers([]);
-        }
-        setIsLoading(false);
-        return;
-      }
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
         .select("*")

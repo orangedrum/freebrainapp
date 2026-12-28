@@ -13,7 +13,7 @@
  * Every data hook should check isDevBypassUser() before hitting Supabase.
  */
 
-import { readTable } from "./mockTables";
+import { readTable, writeTable } from "./mockTables";
 
 /** Fake dev-bypass user id. Exported for `devBypassProSeed`. */
 export const DEV_USER_ID = "dev-user-id";
@@ -49,14 +49,23 @@ export function seedDevCaregiverLinks(force = false): void {
   const existing = JSON.parse(localStorage.getItem(key) || "[]");
   const defaultIds = [`${DEV_PATIENT_PREFIX}1`, `${DEV_PATIENT_PREFIX}2`];
 
+  // B2B previews manage the org's residents (seeded by devBypassProSeed),
+  // not the consumer mock patients. Don't seed the 2 default dev-patient
+  // links when a b2b_* role is being previewed, so the Them/profile lists
+  // show only the b2b seed data.
+  const override = localStorage.getItem("dev_role_override");
+  const isB2bPreview = override ? override.startsWith("b2b_") : false;
+
   // Merge: ensure the 2 default mock patients exist, but NEVER overwrite
   // sub-accounts the user created during onboarding (dev-patient-<timestamp>).
   let changed = false;
   const merged = [...existing];
-  for (const id of defaultIds) {
-    if (!merged.some((l: any) => l.patient_id === id)) {
-      merged.push({ patient_id: id, caregiver_id: DEV_USER_ID });
-      changed = true;
+  if (!isB2bPreview) {
+    for (const id of defaultIds) {
+      if (!merged.some((l: any) => l.patient_id === id)) {
+        merged.push({ patient_id: id, caregiver_id: DEV_USER_ID });
+        changed = true;
+      }
     }
   }
   if (changed || existing.length === 0) {
@@ -120,7 +129,8 @@ export function seedDevCaregiverLinks(force = false): void {
  * Sync existing localStorage data into mock Supabase table format.
  * The mock client reads from `dev_table_<tableName>` keys.
  * This function translates the legacy localStorage keys into that format.
- * Called automatically by seedDevCaregiverLinks() and on app startup.
+ * Called from the AuthContext bypass init, seedDevCaregiverLinks() and the
+ * RoleTesting tools — NOT automatically on every startup.
  */
 export function seedMockTables(): void {
   // ── caregiver_links ──
@@ -180,12 +190,28 @@ export function seedMockTables(): void {
       } catch (e) {}
     }
   }
-  localStorage.setItem("dev_table_profiles", JSON.stringify(profiles));
+  // Merge, never wholesale-overwrite: rows the preview already has (email,
+  // caregiver_type edits, seats written by mockRpc) win field-by-field —
+  // the seed only fills gaps (same rule as seedDevProTables). The old
+  // setItem here wiped profiles.email and broke mockRpc email lookups on
+  // every BrainLover screen load.
+  const profileByUser = new Map<string, Record<string, unknown>>();
+  for (const row of readTable("profiles")) profileByUser.set(row.user_id, row);
+  for (const p of profiles) {
+    const prior = profileByUser.get(p.user_id);
+    profileByUser.set(p.user_id, prior ? { ...p, ...prior } : p);
+  }
+  writeTable("profiles", [...profileByUser.values()]);
 
   // ── managed_freebrainers ──
+  // B2B previews manage only the org's residents (seeded by devBypassProSeed);
+  // skip the consumer mock patients there as well.
+  const overrideForManaged = localStorage.getItem("dev_role_override");
+  const isB2bPreviewForManaged = overrideForManaged ? overrideForManaged.startsWith("b2b_") : false;
   const managed: any[] = [];
   for (const link of linksParsed) {
     const pid = link.patient_id;
+    if (isB2bPreviewForManaged && pid.startsWith(DEV_PATIENT_PREFIX)) continue;
     const profileRaw = localStorage.getItem(`dev_patient_profile_${pid}`);
     if (profileRaw) {
       try {
@@ -287,10 +313,23 @@ export function seedMockTables(): void {
   localStorage.setItem("dev_table_daily_checkins", JSON.stringify(merged));
 
   // ── user_roles ──
-  localStorage.setItem("dev_table_user_roles", JSON.stringify([
+  // Merge by user_id — existing rows win so b2b seats written by
+  // mockRpc.acceptOrgInvite survive this re-seed (the old setItem reset
+  // every user to freebrainer).
+  const roleByUser = new Map<string, { id: string; user_id: string; role: string }>();
+  for (const row of readTable("user_roles")) roleByUser.set(row.user_id, row);
+  const desiredRoles = [
     { id: "ur-dev", user_id: DEV_USER_ID, role: "freebrainer" },
-    ...linksParsed.map((l: any) => ({ id: `ur-${l.patient_id}`, user_id: l.patient_id, role: "freebrainer" })),
-  ]));
+    ...linksParsed.map((l: { patient_id: string }) => ({
+      id: `ur-${l.patient_id}`,
+      user_id: l.patient_id,
+      role: "freebrainer",
+    })),
+  ];
+  for (const r of desiredRoles) {
+    if (!roleByUser.has(r.user_id)) roleByUser.set(r.user_id, r);
+  }
+  writeTable("user_roles", [...roleByUser.values()]);
 
   // ── community_posts (empty — no mock posts) ──
   if (!localStorage.getItem("dev_table_community_posts")) {

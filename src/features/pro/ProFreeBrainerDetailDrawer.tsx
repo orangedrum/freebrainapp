@@ -25,14 +25,15 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar, Activity, Flame } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { summarizeCheckIns } from "@/lib/checkinStats";
 import { SymptomMovementChart } from "@/components/shared/SymptomMovementChart";
 
 interface CheckInHistoryEntry {
   id: string;
   created_at: string;
+  checkin_date: string;
   movement_type: string | null;
   duration_minutes: number | null;
-  streak_count: number;
 }
 
 interface ProFreeBrainerDetailDrawerProps {
@@ -58,20 +59,19 @@ export function ProFreeBrainerDetailDrawer({
   const loadHistory = useCallback(async (uid: string) => {
     setIsLoadingHistory(true);
     try {
+      // No `streak_count` column exists (no migration) — selecting it
+      // failed the whole query in production. Streak is computed from
+      // the dates via the shared summarizeCheckIns instead.
       const { data } = await supabase
         .from("daily_checkins")
-        .select("id, created_at, movement_type, duration_minutes, streak_count")
+        .select("id, created_at, checkin_date, movement_type, duration_minutes")
         .eq("user_id", uid)
         .order("created_at", { ascending: false })
         .limit(30);
 
-      setHistory((data || []) as CheckInHistoryEntry[]);
-
-      if (data && data.length > 0) {
-        setLatestStreak((data[0] as any).streak_count || 0);
-      } else {
-        setLatestStreak(0);
-      }
+      const rows = (data || []) as CheckInHistoryEntry[];
+      setHistory(rows);
+      setLatestStreak(summarizeCheckIns(rows).streak);
     } catch (err) {
       console.error("Error loading check-in history:", err);
     } finally {
@@ -182,10 +182,6 @@ export function ProFreeBrainerDetailDrawer({
                         {entry.duration_minutes}m
                       </Badge>
                     )}
-                    <Badge variant="outline" className="text-xs gap-1">
-                      <Flame className="h-3 w-3 text-orange-500" />
-                      {entry.streak_count}
-                    </Badge>
                   </div>
                 </div>
               ))}

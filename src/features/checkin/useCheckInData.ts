@@ -14,7 +14,9 @@ import {
   validateSymptomStorage,
   type DeviceMetric,
 } from "@/lib/symptomStorage";
-import { markDevCheckIn, getDevCheckInToday, clearDevCheckIn, isDevBypassUser } from "@/lib/devBypass";
+import { markDevCheckIn, getDevCheckInToday, clearDevCheckIn, isDevBypassUser, isDevBypassMode } from "@/lib/devBypass";
+import { getDevCheckInHistory } from "@/lib/devCheckInHistory";
+import { summarizeCheckIns } from "@/lib/checkinStats";
 import { addFreeBrainPoints, getFreeBrainScore } from "@/lib/scoreManager";
 import { postToWall } from "@/lib/postToWall";
 
@@ -152,16 +154,29 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
       const checkedInToday = overrideUserId
         ? !!localStorage.getItem(`fb_mock_checkin_${overrideUserId}_${today}`)
         : getDevCheckInToday();
+      // Streak / tallies / journals come from the SAME summary function the
+      // production path uses, fed by the preview history — a hard-coded
+      // `streak = 1` made step 3.3's streak card impossible to validate.
+      const history = getDevCheckInHistory(effectiveUserId);
+      const summary = summarizeCheckIns(history);
+      const todayRow = history.find((row: any) => row.checkin_date === today);
+      const rowStatus = todayRow?.checkin_status;
       setUserTeam(null);
       setHasCheckedInToday(checkedInToday);
-      setCheckinStatus(checkedInToday ? "moved" : null);
+      setCheckinStatus(
+        checkedInToday
+          ? rowStatus === "rest_day" || rowStatus === "flare_up"
+            ? rowStatus
+            : "moved"
+          : null
+      );
       setNotes("");
-      setStreak(checkedInToday ? 1 : 0);
-      setStats({ moved: checkedInToday ? 1 : 0, rest: 0, flare: 0 });
-      setPastJournals([]);
+      setStreak(summary.streak);
+      setStats(summary.stats);
+      setPastJournals(summary.journals.slice(0, 5));
       if (checkedInToday) {
         setMysteryBoxState("revealed");
-        setPointsEarned(50);
+        setPointsEarned(todayRow?.points_earned ?? 50);
       } else {
         setMysteryBoxState("hidden");
         setPointsEarned(0);
@@ -230,30 +245,12 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
       .order("checkin_date", { ascending: false });
 
     if (allCheckins?.length > 0) {
-      // Streak calculation
-      let currentStreak = 0;
-      let d = new Date();
-      for (const checkin of allCheckins) {
-        const checkinDate = new Date(checkin.checkin_date);
-        const diffDays = Math.floor((d.getTime() - checkinDate.getTime()) / (1000 * 3600 * 24));
-        if (diffDays <= 1) {
-          currentStreak++;
-          d = checkinDate;
-        } else break;
-      }
-      setStreak(currentStreak);
-
-      // Stats & journals
-      const newStats = { moved: 0, rest: 0, flare: 0 };
-      const journals: { date: string; note: string }[] = [];
-      allCheckins.forEach((c: any) => {
-        if (c.checkin_status === "moved" || c.moved) newStats.moved++;
-        else if (c.checkin_status === "rest_day") newStats.rest++;
-        else if (c.checkin_status === "flare_up") newStats.flare++;
-        if (c.notes) journals.push({ date: c.checkin_date, note: c.notes });
-      });
-      setStats(newStats);
-      setPastJournals(journals.slice(0, 5));
+      // Streak, tallies and journals — one shared definition with the
+      // dev-bypass branch (src/lib/checkinStats.ts).
+      const summary = summarizeCheckIns(allCheckins);
+      setStreak(summary.streak);
+      setStats(summary.stats);
+      setPastJournals(summary.journals.slice(0, 5));
 
       // Today's check-in — match by checkin_date ONLY (not created_at).
       // The old code used created_at as a fallback, which caused yesterday's
@@ -367,6 +364,71 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
           } else {
             markDevCheckIn(); // ← persist to admin's own localStorage key
           }
+
+          // ── Mirror the production side effects (AGENTS.md §4: one code
+          // path — the preview must exercise the same score + Wall logic, or
+          // step 3.3's score cards read 0 in every validation) ──
+          if (isDevBypassMode()) {
+            // A `daily_checkins` row so table readers (Overview after a
+            // reload, streak/ratio stats) agree with the localStorage flag.
+            await supabase
+              .from("daily_checkins")
+              .upsert(
+                {
+                  user_id: effectiveUserId,
+                  checkin_date: todayLocal,
+                  moved: checkinStatus === "moved",
+                  checkin_status: checkinStatus,
+                  duration_minutes: checkinStatus === "moved" ? selectedMinutes ?? 0 : 0,
+                  movement_type:
+                    checkinStatus === "moved"
+                      ? videoChoice === "followed"
+                        ? "Guided Video"
+                        : videoChoice === "own"
+                          ? "Own Movement"
+                          : "Mixed"
+                      : checkinStatus === "rest_day"
+                        ? "Rest Day"
+                        : "Flare-Up",
+                  notes: notes || "",
+                  points_earned: earned,
+                },
+                { onConflict: "user_id,checkin_date" }
+              );
+          }
+
+          if (earned > 0 && effectiveUserId) {
+            try {
+              setPrevScore(await getFreeBrainScore(effectiveUserId));
+            } catch {
+              setPrevScore(null);
+            }
+            addFreeBrainPoints(effectiveUserId, earned).catch((e) =>
+              console.warn("[FB-DEBUG] Score increment after check-in failed:", e)
+            );
+
+            const statusEmoji =
+              checkinStatus === "moved" ? "✅" : checkinStatus === "rest_day" ? "😌" : "💪";
+            const statusLabel =
+              checkinStatus === "moved"
+                ? "I Moved Today"
+                : checkinStatus === "rest_day"
+                  ? overrideUserId
+                    ? "Rested Their Brain"
+                    : "Rested My Brain"
+                  : overrideUserId
+                    ? "Tested Their Brain"
+                    : "Tested My Brain";
+            const userName = effectiveEmail?.split("@")[0] || "FreeBrainer";
+            postToWall({
+              userId: effectiveUserId,
+              postedById: user?.id || effectiveUserId,
+              authorName: userName,
+              type: "checkin",
+              content: `${statusEmoji} ${userName} ${statusLabel.toLowerCase()} today! +${earned} pts`,
+            }).catch((e) => console.warn("[FB-DEBUG] postToWall check-in failed:", e));
+          }
+
           setHasCheckedInToday(true);
           if (earned > 0) {
             setPointsEarned(earned);

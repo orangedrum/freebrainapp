@@ -245,6 +245,10 @@
     "notifying": "Team wird benachrichtigt..."
   },
   "caregiverDashboard": {
+    "symptomCorrelation": "Symptom-Korrelation",
+    "private": "Privat",
+    "mustEnableSharing": "{{name}} muss die HIPAA-/Wall-Freigabe in den Einstellungen aktivieren, um die Trendgrafik zu sehen.",
+    "chartDesc": "Zeigt anschaulich, wie konsequente Bewegung die Symptomstärke direkt senkt.",
     "inviteAnotherFreeBrainer": "FreeBrainer einladen",
     "inviteBrainLover": "BrainLover einladen",
     "pendingChildFallback": "Dein FreeBrainer",
@@ -1104,6 +1108,18 @@
       "noHistory": "Noch kein Check-in-Verlauf verfügbar.",
       "checkInRecorded": "Check-in erfasst"
     },
+    "weeklyMovement": {
+      "title": "Symptom-Korrelation",
+      "description": "Wöchentlicher Durchschnitt aus Bewegung und allgemeinem Wohlbefinden aller Bewohner.",
+      "loading": "Wöchentliche Bewegungsdaten werden geladen...",
+      "empty": "Noch keine Check-ins aufgezeichnet.",
+      "tooltipMovement": "Ø Bewegung:",
+      "tooltipWellness": "Ø Wohlbefinden:",
+      "tooltipCheckins": "{{count}} Check-ins diese Woche",
+      "legendMovement": "Ø Bewegung (Min./Woche)",
+      "legendWellness": "Ø Wohlbefinden (1-10)",
+      "note": "Jede Markierung ist eine Woche: durchschnittliche Bewegungsminuten und durchschnittliches allgemeines Wohlbefinden aller Bewohner. Klicken Sie einen Bewohner in der Liste für seine individuellen Einblicke."
+    },
     "bulkInvite": {
       "title": "Sammel-Einladung FreeBrainer",
       "description": "Laden Sie mehrere FreeBrainer gleichzeitig per E-Mail ein. Jeder erhält einen magischen Link zum Beitreten."
@@ -1717,10 +1733,15 @@
     "pointsMine": "{{count}} Punkte aus deinen Check-ins"
   },
   "staffLeaderboard": {
-    "title": "Punkte-Rangliste",
+    "title": "Rangliste der Teammitglieder",
     "points": "{{count}} Punkte",
     "you": "Du",
     "unnamed": "Teammitglied"
+  },
+  "residentLeaderboard": {
+    "title": "Rangliste der Bewohner",
+    "days": "{{count}} Check-in-Tage",
+    "points": "{{count}} Punkte"
   },
   "proShare": {
     "title": "Bewohnerdaten außerhalb der Organisation teilen",

@@ -7,11 +7,13 @@ import { ProFacilityOverview } from "@/features/pro/ProFacilityOverview";
 import { ProRosterTable } from "@/features/pro/ProRosterTable";
 import { ProFreeBrainerDetailDrawer } from "@/features/pro/ProFreeBrainerDetailDrawer";
 import { useProRosterData, type RosterEntry } from "@/features/pro/useProRosterData";
+import { OrgWeeklyMovementCard } from "@/features/pro/dashboard/OrgWeeklyMovementCard";
+import { isProRole } from "@/lib/roles";
 import { InstallBanner } from "@/components/shared/InstallBanner";
 import { usePWAInstall } from "@/hooks/usePWAInstall";
 
 export default function BrainLoverProDashboard() {
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
   const pwa = usePWAInstall();
 
   // Pro-only: shared roster data for facility overview + roster table + drawer
@@ -32,7 +34,14 @@ export default function BrainLoverProDashboard() {
       />
 
       {/* Shared BrainLover sections (selector, status, insights, schedule) */}
-      <BrainLoverBase showBulkInvite />
+      {/* b2b members get the merged weekly aggregate in place of the
+          per-patient Symptom Correlation card; individual insights stay
+          in the roster drawer below. Consumer/professional caregivers
+          keep the patient chart unchanged. */}
+      <BrainLoverBase
+        showBulkInvite
+        insightsSlot={isProRole(userRole) ? <OrgWeeklyMovementCard /> : undefined}
+      />
 
       {/* Pro-only: facility overview + roster table */}
       <ProFacilityOverview stats={rosterStats} isLoading={rosterLoading} />

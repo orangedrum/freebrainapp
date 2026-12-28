@@ -34,6 +34,7 @@ export interface ActiveOrgMembership {
 export interface ManagedFreeBrainerRow {
   id: string;
   display_name?: string | null;
+  conditions?: string | null;
   share_consent?: boolean | null;
   avatar_url?: string | null;
   deletion_scheduled_at?: string | null;

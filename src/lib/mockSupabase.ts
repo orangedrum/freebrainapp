@@ -5,7 +5,7 @@
  * with this mock. It implements the same chained query API so all hooks
  * run identical code regardless of mode — no `if (isDevBypassUser())` branches.
  *
- * Supported chain: .from(table).select(cols).eq/.in/.gte/.neq/.not/.order/.limit/.maybeSingle/.single
+ * Supported chain: .from(table).select(cols).eq/.in/.gte/.neq/.not/.or/.order/.limit/.maybeSingle/.single
  *                 .from(table).insert(row)
  *                 .from(table).update(data).eq(...)
  *                 .from(table).upsert(data, opts)
@@ -22,9 +22,21 @@ import { readTable, writeTable, genId } from "./mockTables";
 
 interface Filter {
   column: string;
-  op: "eq" | "in" | "gte" | "gt" | "lte" | "lt" | "neq" | "not" | "is" | "ilike";
+  op: "eq" | "in" | "gte" | "gt" | "lte" | "lt" | "neq" | "not" | "is" | "ilike" | "or";
   value: any;
 }
+
+/** PostgREST filter values arrive as text — restore the obvious primitives. */
+function decodeFilterValue(raw: string): unknown {
+  if (raw === "null") return null;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  if (raw !== "" && !Number.isNaN(Number(raw))) return Number(raw);
+  return raw;
+}
+
+/** What a single cell can hold in the mock tables. */
+type CellValue = string | number | boolean | null | undefined;
 
 class MockQueryBuilder {
   private table: string;
@@ -87,6 +99,20 @@ class MockQueryBuilder {
     this.filters.push({ column: col, op: "not" as any, value: val });
     return this;
   }
+  /**
+   * PostgREST OR group: `.or("code.eq.abc,id.eq.5")`. Clauses are ORed
+   * together and the whole group is ANDed with the other filters — the same
+   * semantics the real client applies. Without this, call sites fell into
+   * their `catch` and reported a false "not found" in preview.
+   */
+  or(conditions: string) {
+    const clauses = conditions.split(",").map((part) => {
+      const [column, op, ...rest] = part.split(".");
+      return { column, op, value: decodeFilterValue(rest.join(".")) };
+    });
+    this.filters.push({ column: "", op: "or", value: clauses });
+    return this;
+  }
   order(col: string, opts?: { ascending?: boolean }) {
     this.orderCol = col;
     this.orderAsc = opts?.ascending ?? true;
@@ -97,48 +123,58 @@ class MockQueryBuilder {
   // ── Resolve: apply filters to a row ──
   private matches(row: any): boolean {
     for (const f of this.filters) {
-      const val = row[f.column];
-      switch (f.op) {
-        case "eq":
+      if (f.op === "or") {
+        const clauses = f.value as Filter[];
+        if (!clauses.some((clause) => this.matchesFilter(row, clause))) return false;
+        continue;
+      }
+      if (!this.matchesFilter(row, f)) return false;
+    }
+    return true;
+  }
+
+  /** One filter against one row. Returns false to reject the row. */
+  private matchesFilter(row: Record<string, unknown>, f: Filter): boolean {
+    const val = row[f.column] as CellValue;
+    switch (f.op) {
+      case "eq":
+        if (val !== f.value) return false;
+        break;
+      case "neq":
+        if (val === f.value) return false;
+        break;
+      case "in":
+        if (!Array.isArray(f.value) || !f.value.includes(val)) return false;
+        break;
+      case "gte":
+        if (val == null || val < f.value) return false;
+        break;
+      case "gt":
+        if (val == null || val <= f.value) return false;
+        break;
+      case "lte":
+        if (val == null || val > f.value) return false;
+        break;
+      case "lt":
+        if (val == null || val >= f.value) return false;
+        break;
+      case "is":
+        if (f.value === null) {
+          if (val !== null && val !== undefined) return false;
+        } else {
           if (val !== f.value) return false;
-          break;
-        case "neq":
-          if (val === f.value) return false;
-          break;
-        case "in":
-          if (!Array.isArray(f.value) || !f.value.includes(val)) return false;
-          break;
-        case "gte":
-          if (val == null || val < f.value) return false;
-          break;
-        case "gt":
-          if (val == null || val <= f.value) return false;
-          break;
-        case "lte":
-          if (val == null || val > f.value) return false;
-          break;
-        case "lt":
-          if (val == null || val >= f.value) return false;
-          break;
-        case "is":
-          if (f.value === null) {
-            if (val !== null && val !== undefined) return false;
-          } else {
-            if (val !== f.value) return false;
-          }
-          break;
-        case "not":
-          // .not(col, "is", null) → col IS NOT null
-          if (f.value === null || f.value === undefined) {
-            if (val === null || val === undefined) return false;
-          }
-          break;
-        case "ilike":
-          {
-            const needle = String(f.value).replace(/%/g, "").toLowerCase();
-            if (needle && !String(val ?? "").toLowerCase().includes(needle)) return false;
-          }
-          break;
+        }
+        break;
+      case "not":
+        // .not(col, "is", null) → col IS NOT null
+        if (f.value === null || f.value === undefined) {
+          if (val === null || val === undefined) return false;
+        }
+        break;
+      case "ilike": {
+        const needle = String(f.value).replace(/%/g, "").toLowerCase();
+        if (needle && !String(val ?? "").toLowerCase().includes(needle)) return false;
+        break;
       }
     }
     return true;

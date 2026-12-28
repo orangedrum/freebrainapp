@@ -1,6 +1,7 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
 import { getOtpRedirectUrl } from "@/lib/otpRedirect";
 import { isDevBypassMode } from "@/lib/devBypass";
+import { listPreviewOrgMembers } from "@/lib/devBypassProSeed";
 
 /** One active member of a facility (emails only exist server-side). */
 export interface OrgMember {
@@ -57,6 +58,10 @@ async function callManageUsers(payload: Record<string, unknown>): Promise<Manage
 
 /** Active members of a facility, with emails (director/admin only). */
 export async function listOrgMembers(orgId: string): Promise<{ members: OrgMember[]; error?: string }> {
+  // Preview Role is a browser sandbox: `callManageUsers` refuses to call the
+  // Edge Function with a fake token, which used to render "No members yet"
+  // even though the mock seat table had rows. Serve the same shape locally.
+  if (isDevBypassMode()) return { members: listPreviewOrgMembers(orgId) };
   const result = await callManageUsers({ action: "list_members", org_id: orgId });
   if (!result.ok) return { members: [], error: result.error };
   return { members: (result.data?.members as OrgMember[]) ?? [] };

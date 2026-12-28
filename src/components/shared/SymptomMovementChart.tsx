@@ -115,6 +115,31 @@ export function SymptomMovementChart({
         symptomMap.set(entry.date, avg);
       });
 
+      // No Tier-1 log on this device (e.g. a hosted resident viewed by
+      // faculty): fall back to the severity stored on the check-in rows
+      // themselves, when present, instead of the flat default below.
+      if (symptomMap.size === 0 && checkins) {
+        const rowsWithLevels = checkins as Array<{
+          checkin_date?: string;
+          created_at?: string;
+          symptom_levels?: unknown;
+        }>;
+        rowsWithLevels.forEach((c) => {
+          const levels = c.symptom_levels;
+          if (!levels || typeof levels !== "object" || Array.isArray(levels)) return;
+          const values = Object.values(levels as Record<string, unknown>).filter(
+            (v): v is number => typeof v === "number"
+          );
+          if (values.length === 0) return;
+          const rawDate = c.checkin_date || c.created_at;
+          if (!rawDate) return;
+          symptomMap.set(
+            new Date(rawDate).toISOString().split("T")[0],
+            values.reduce((a, b) => a + b, 0) / values.length
+          );
+        });
+      }
+
       console.log("[FB-DEBUG] SymptomMovementChart: checkins found =", checkins?.length || 0,
         "| with duration_minutes > 0 =", checkins?.filter((c: any) => c.duration_minutes > 0).length || 0,
         "| symptom entries =", symptomEntries.length);

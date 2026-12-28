@@ -158,6 +158,35 @@ export function useOrgCheckins(orgId: string | null) {
         return false;
       }
 
+      // Mirror into `daily_checkins` — the table EVERY other surface
+      // reads (legacy /pro roster + today badge, status/streak cards,
+      // drawer history, weekly Movement Insights). `managed_checkins`
+      // alone fed only the Pro dashboard, so a faculty check-in was
+      // invisible on Faculty Tools. Same bridge the consumer proxy
+      // check-in already writes (useCheckInData); migration 43's
+      // trigger allows managed_freebrainers ids here and migration 69
+      // lets org members write them. Best-effort: the managed row above
+      // is the points source of truth, so a mirror failure logs loudly
+      // but never rolls back a recorded check-in.
+      const { error: mirrorError } = await supabase
+        .from("daily_checkins")
+        .upsert(
+          {
+            user_id: residentId,
+            checkin_date: today,
+            moved: true,
+            checkin_status: "moved",
+            duration_minutes: 20,
+            movement_type: "Guided Video",
+            notes: "",
+            points_earned: POINTS_PER_CHECKIN,
+          },
+          { onConflict: "user_id,checkin_date" }
+        );
+      if (mirrorError) {
+        console.warn("[FB-DEBUG] recordCheckIn daily_checkins mirror failed:", mirrorError.message);
+      }
+
       if (wasNew) {
         const credited = await addFreeBrainPoints(user.id, POINTS_PER_CHECKIN);
         if (credited === null) {
@@ -188,6 +217,7 @@ export function useOrgCheckins(orgId: string | null) {
     checkinCount: checkins.length,
     checkedInTodayIds,
     staffLeaderboard,
+    checkins,
     isLoading,
     recordCheckIn,
     refetch: fetchCheckins,

@@ -629,6 +629,10 @@
     "voiceNotSupportedDesc": "Prueba con Chrome o Safari."
   },
   "caregiverDashboard": {
+    "symptomCorrelation": "Correlación de síntomas",
+    "private": "Privado",
+    "mustEnableSharing": "{{name}} debe activar el uso compartido HIPAA / Muro en los ajustes para ver la gráfica de tendencias.",
+    "chartDesc": "Muestra visualmente cómo el movimiento constante reduce directamente la gravedad de los síntomas.",
     "inviteAnotherFreeBrainer": "Invitar FreeBrainer",
     "inviteBrainLover": "Invitar BrainLover",
     "pendingChildFallback": "Tu FreeBrainer",
@@ -1165,6 +1169,18 @@
       "historyTitle": "Historial de Check-ins",
       "noHistory": "Aún no hay historial de check-ins disponible.",
       "checkInRecorded": "Check-in registrado"
+    },
+    "weeklyMovement": {
+      "title": "Correlación de síntomas",
+      "description": "Promedio semanal de movimiento y bienestar general de todos los residentes.",
+      "loading": "Cargando datos de movimiento semanal...",
+      "empty": "Aún no hay registros.",
+      "tooltipMovement": "Movimiento prom.:",
+      "tooltipWellness": "Bienestar prom.:",
+      "tooltipCheckins": "{{count}} registros esta semana",
+      "legendMovement": "Movimiento prom. (min/semana)",
+      "legendWellness": "Bienestar prom. (1-10)",
+      "note": "Cada marca es una semana: minutos promedio de movimiento y bienestar general promedio de todos los residentes. Haga clic en un residente de la lista para ver sus datos individuales."
     },
     "bulkInvite": {
       "title": "Invitar FreeBrainers en Lote",
@@ -1746,10 +1762,15 @@
     "pointsMine": "{{count}} puntos de tus check-ins"
   },
   "staffLeaderboard": {
-    "title": "Tabla de puntos",
+    "title": "Tabla de miembros",
     "points": "{{count}} puntos",
     "you": "Tú",
     "unnamed": "Miembro del equipo"
+  },
+  "residentLeaderboard": {
+    "title": "Tabla de Residentes",
+    "days": "{{count}} días de check-in",
+    "points": "{{count}} puntos"
   },
   "proShare": {
     "title": "Compartir datos de residentes fuera de la organización",

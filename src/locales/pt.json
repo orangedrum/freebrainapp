@@ -245,6 +245,10 @@
     "notifying": "Notificando sua equipe..."
   },
   "caregiverDashboard": {
+    "symptomCorrelation": "Correlação de sintomas",
+    "private": "Privado",
+    "mustEnableSharing": "{{name}} deve ativar o compartilhamento HIPAA / Mural nas configurações para ver o gráfico de tendências.",
+    "chartDesc": "Mostra visualmente como o movimento consistente reduz diretamente a gravidade dos sintomas.",
     "inviteAnotherFreeBrainer": "Convidar FreeBrainer",
     "inviteBrainLover": "Convidar BrainLover",
     "pendingChildFallback": "Seu FreeBrainer",
@@ -1104,6 +1108,18 @@
       "noHistory": "Nenhum histórico de check-ins disponível ainda.",
       "checkInRecorded": "Check-in registrado"
     },
+    "weeklyMovement": {
+      "title": "Correlação de sintomas",
+      "description": "Média semanal de movimento e bem-estar geral de todos os residentes.",
+      "loading": "Carregando dados semanais de movimento...",
+      "empty": "Nenhum registro ainda.",
+      "tooltipMovement": "Movimento méd.:",
+      "tooltipWellness": "Bem-estar méd.:",
+      "tooltipCheckins": "{{count}} registros esta semana",
+      "legendMovement": "Movimento méd. (min/semana)",
+      "legendWellness": "Bem-estar méd. (1-10)",
+      "note": "Cada marca é uma semana: minutos médios de movimento e bem-estar geral médio de todos os residentes. Clique em um residente na lista para os dados individuais."
+    },
     "bulkInvite": {
       "title": "Convite em Lote FreeBrainers",
       "description": "Convide vários FreeBrainers de uma vez por e-mail. Cada um receberá um link mágico para entrar."
@@ -1218,7 +1234,7 @@
     "respondOnWall": "Responder",
     "dismiss": "Fechar",
     "teamSection": "Sua Equipe",
-    "teamRank": "Ranking da Equipe",
+    "teamRank": "Ranking de membros",
     "rallyTeam": "Animar Equipe",
     "noTeamTitle": "Sem equipe ainda",
     "noTeamDesc": "Junte-se a uma equipe pelo seu perfil para animar juntos!",
@@ -1717,10 +1733,15 @@
     "pointsMine": "{{count}} pontos das suas check-ins"
   },
   "staffLeaderboard": {
-    "title": "Ranking de pontos",
+    "title": "Ranking de membros",
     "points": "{{count}} pontos",
     "you": "Você",
     "unnamed": "Membro da equipe"
+  },
+  "residentLeaderboard": {
+    "title": "Ranking de Residentes",
+    "days": "{{count}} dias de check-in",
+    "points": "{{count}} pontos"
   },
   "proShare": {
     "title": "Compartilhar dados dos residentes fora da organização",

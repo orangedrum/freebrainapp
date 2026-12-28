@@ -16,6 +16,8 @@ import { useOrgCheckins } from "@/features/pro/checkin/useOrgCheckins";
 import { ResidentsSection } from "@/features/pro/dashboard/ResidentsSection";
 import { PointsSummaryCard } from "@/features/pro/dashboard/PointsSummaryCard";
 import { StaffLeaderboardCard } from "@/features/pro/dashboard/StaffLeaderboardCard";
+import { ResidentLeaderboardCard } from "@/features/pro/dashboard/ResidentLeaderboardCard";
+import { buildResidentLeaderboard } from "@/features/pro/checkin/residentLeaderboard";
 import { ProxyCheckIn } from "@/features/pro/checkin/ProxyCheckIn";
 import { OrgMembers } from "@/features/pro/org/OrgMembers";
 import { ResidentSharingToggle } from "@/features/pro/org/ResidentSharingToggle";
@@ -57,6 +59,7 @@ export function ProDashboard() {
     checkinCount,
     checkedInTodayIds,
     staffLeaderboard,
+    checkins,
     recordCheckIn,
   } = useOrgCheckins(org?.id ?? null);
 
@@ -114,12 +117,25 @@ export function ProDashboard() {
         />
       </motion.div>
 
-      {/* Staff ranking by points recorded (2.8) — hidden until someone records. */}
+      {/* Residents ranked by check-in days (companion to the staff ranking). */}
       <motion.div {...sectionEnter(2)}>
+        <ResidentLeaderboardCard
+          entries={buildResidentLeaderboard(
+            checkins,
+            residents.map((resident) => ({
+              id: resident.id,
+              display_name: resident.display_name,
+            }))
+          )}
+        />
+      </motion.div>
+
+      {/* Staff ranking by points recorded (2.8) — hidden until someone records. */}
+      <motion.div {...sectionEnter(3)}>
         <StaffLeaderboardCard entries={staffLeaderboard} />
       </motion.div>
 
-      <motion.div {...sectionEnter(3)}>
+      <motion.div {...sectionEnter(4)}>
         <ResidentsSection
           residents={residents}
           isLoading={isLoadingResidents}
@@ -128,22 +144,22 @@ export function ProDashboard() {
         />
       </motion.div>
 
-      <motion.div {...sectionEnter(4)}>
+      <motion.div {...sectionEnter(5)}>
         <ProxyCheckIn residents={residents} recordCheckIn={recordCheckIn} />
       </motion.div>
 
       {/* Seat invites (step 2.2) + the seat list with removal (ROLES.md §3)
           — both director-only; FacultyInvite/OrgMembers render null otherwise. */}
-      <motion.div {...sectionEnter(5)}>
+      <motion.div {...sectionEnter(6)}>
         <FacultyInvite />
       </motion.div>
 
-      <motion.div {...sectionEnter(6)}>
+      <motion.div {...sectionEnter(7)}>
         <OrgMembers />
       </motion.div>
 
       {/* Director-only public/private sharing switch (5.4) — null otherwise. */}
-      <motion.div {...sectionEnter(7)}>
+      <motion.div {...sectionEnter(8)}>
         <ResidentSharingToggle />
       </motion.div>
     </div>

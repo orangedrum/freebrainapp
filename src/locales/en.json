@@ -603,6 +603,10 @@
     "voiceNotSupportedDesc": "Try Chrome or Safari."
   },
   "caregiverDashboard": {
+    "symptomCorrelation": "Symptom Correlation",
+    "private": "Private",
+    "mustEnableSharing": "{{name}} must enable HIPAA / Wall sharing in settings for trend chart visibility.",
+    "chartDesc": "Visually proving how consistent movement directly lowers symptom severity over time.",
     "inviteAnotherFreeBrainer": "Invite FreeBrainer",
     "inviteBrainLover": "Invite BrainLover",
     "pendingChildFallback": "Your FreeBrainer",
@@ -1145,6 +1149,18 @@
       "historyTitle": "Check-in History",
       "noHistory": "No check-in history available yet.",
       "checkInRecorded": "Check-in recorded"
+    },
+    "weeklyMovement": {
+      "title": "Symptom Correlation",
+      "description": "Weekly average movement and general wellness across all residents.",
+      "loading": "Loading weekly movement data...",
+      "empty": "No check-ins recorded yet.",
+      "tooltipMovement": "Avg movement:",
+      "tooltipWellness": "Avg wellness score:",
+      "tooltipCheckins": "{{count}} check-ins this week",
+      "legendMovement": "Avg Movement (mins/week)",
+      "legendWellness": "Avg Wellness (1-10)",
+      "note": "Each mark is one week: average movement minutes and average general wellness across all residents. Click a resident in the roster for their individual insights."
     },
     "bulkInvite": {
       "title": "Bulk Invite FreeBrainers",
@@ -1715,10 +1731,15 @@
     "pointsMine": "{{count}} points from your check-ins"
   },
   "staffLeaderboard": {
-    "title": "Points leaderboard",
+    "title": "Faculty Leaderboard",
     "points": "{{count}} points",
     "you": "You",
     "unnamed": "Staff member"
+  },
+  "residentLeaderboard": {
+    "title": "Residents Leaderboard",
+    "days": "{{count}} check-in days",
+    "points": "{{count}} points"
   },
   "proShare": {
     "title": "Share resident data outside the org",

@@ -34,8 +34,8 @@
 > **Beyond-plan additions (2026-12-18, owner-requested admin tooling):** `manage-users` Edge Function (admin + director authorized; safety rails: no self-delete, never platform admins) powers — platform-admin **Users** panel (search ALL accounts, resend sign-in email, change email **with auto sign-in email to the new address**, delete behind confirm dialog) and **Organizations** CRUD (create ✅ / rename + director-email edit paired in ONE dialog / delete behind confirm; `/pro/account` path shown in panel header, per-row links removed). Also: `OrgMembers` director seat list with removal, `FacultyInvite` director-only capability gate (RLS `is_org_director` correctly rejected a faculty invite — form was rendering without its documented gate), `admin-stats` v2 (all users paginated, not 50). **62/62 tests.**
 > **Beyond-plan additions (2026-12-18, org-as-team):** every organization IS its own team by default. **Migration 67** adds `organizations.team_id`, one idempotent `ensure_org_team()` RPC (creates the team — org name + 6-digit join code — links it, and adds the caller as a member; join rule later superseded — see the 2026-12-19 org-membership note), and a trigger that dissolves the team when its org is deleted (covers `delete_org` + creation rollback). Client wrapper `src/lib/orgTeam.ts`; `useCurrentOrg` syncs the signed-in member once per session (covers provisioned directors, self-serve `OrgCreation` directors, and accepted faculty with no extra UI); `addResident` puts each new resident on the org team (resident may also be a `team_members` row — migration 38's validation trigger accepts `managed_freebrainers` ids); dev-bypass mirror in `mockRpc.ts` (One Code Path). Resident proxy points are NOT yet scored into rally/leaderboards — that wiring is Phase 3+ (owner decision 2026-12-18). **Closed 2026-12-22 by step 2.8:** proxy points credit the recorder's score and rank the new staff leaderboard; resident-side scoring stays N/A — hosted residents have no account. Org teams behave exactly like consumer teams (listed in team search, join-by-code works).
 > **Beyond-plan additions (2026-12-19, org membership propagation — owner role-model fixes):** walkthrough failures "director's residents invisible to faculty" + "org team never shows its people" traced to three gaps, fixed in **migration 69** + client: (1) **org membership REPLACES a personal team** (owner decision) — `ensure_org_team` now moves a member off any other team instead of skipping them, and `accept_org_invite` joins the org team at accept time (non-fatal, lazy sync retries); (2) `is_linked_brainlover` gained an **org branch** — any active org member may read/write `daily_checkins` of any resident of their org (faculty = brainlover-equivalent on Pro surfaces; full role merge deferred, owner decision); (3) sub-account creation from a Pro surface now **tags `org_id`** (`useSubAccountCreate(caregiverId, orgId?)` + org-aware `ProSubAccountManager` list), and migration 69's idempotent data repair re-tags pre-existing orgless residents + link rows and lands every org member/resident on the org team. Consumer paths unchanged (orgId omitted → old behavior). Leaderboard scoring of proxy points and the director public/private sharing toggle were scheduled from the CTO review 2026-12-19 as steps **2.8** and **5.4** — both built 2026-12-22.
-> **Phase 3 started 2026-12-26 — step 3.5 (bundle split) done:** every page is now `React.lazy` (one `Suspense` reusing `BrainFactLoader`), heaviest vendors grouped in `vite.config.ts`, app shell 702 kB → **183 kB gzip**, Pro/admin pages isolated as on-demand chunks (free users no longer download them — AGENTS §13 bundle hygiene), chunk-size warning gone; gates green (tsc 0, vitest 95/95, arch clean, eslint 0, build clean). Owner mandate for Phase 3: **stick to plan scope (3.1–3.4 next), no UX perfectionism.** Uncommitted at snapshot: migration 70 self-repair + 3.5 changes.
-> **Phases 3–6 — untouched (not yet reached).** `src/hooks/useCelebration.ts` (referenced by 3.1) does not exist; no Stripe/PromoteKit Edge Functions (5 functions exist, none billing); no `src/features/pro/stripe/`; **`mockTables.ts` has zero Pro tables** — dev-bypass on a Pro screen will 400 (open 5.1); `proIsolation.test.ts` covers flags + role gate only (no two-org RLS test yet); no `games` category in locales; Pro onboarding = `B2bWelcome` placeholder — the real wizard is **6.3**, which is also where the faculty-onboarding quality complaint lands.
+> **Phase 3 started 2026-12-26 — step 3.5 (bundle split) done:** every page is now `React.lazy` (one `Suspense` reusing `BrainFactLoader`), heaviest vendors grouped in `vite.config.ts`, app shell 702 kB → **183 kB gzip**, Pro/admin pages isolated as on-demand chunks (free users no longer download them — AGENTS §13 bundle hygiene), chunk-size warning gone; gates green (tsc 0, vitest 95/95, arch clean, eslint 0, build clean). Owner mandate for Phase 3: **stick to plan scope (3.1–3.4 next), no UX perfectionism.** Shipped as `51442e1` (with migration 70 self-repair); owner validated locally + on deploy 2026-12-26.
+> **Phases 3–6 — untouched (not yet reached).** `src/hooks/useCelebration.ts` (referenced by 3.1) does not exist; no Stripe/PromoteKit Edge Functions (5 functions exist, none billing); no `src/features/pro/stripe/`; **there is no mock "table map" to break** — `mockTables.ts` is a generic `readTable`/`writeTable` over `dev_table_<name>` and a missing table returns `[]`, never a 400; Pro preview data is seeded by `seedDevProTables()`, and the one real 400 source (Preview Role running without Bypass Auth, i.e. against the live client with `dev-user-id`) was fixed 2026-12-26 — see "Dev-Role Preview Hardening" below; `proIsolation.test.ts` covers flags + role gate only (no two-org RLS test yet); no `games` category in locales; Pro onboarding = `B2bWelcome` placeholder — the real wizard is **6.3**, which is also where the faculty-onboarding quality complaint lands.
 
 ## Phase 1 — Foundation (Days 1–3)
 
@@ -253,7 +253,8 @@ git push origin pro-b2b
 - [x] App-shell chunk ≤ ~360 kB gzip — **verified 2026-12-26: 183 kB gzip / 579 kB raw** (was one 702 kB gzip / 2.5 MB raw monolith)
 - [x] Pro (`ProDashboard`, `OrgCreation`, `B2bWelcome`) + admin pages ship as separate on-demand chunks — **verified: ProDashboard 8 kB, AdminDashboard 9 kB, OrgCreation 5 kB**
 - [x] `tsc` 0 · vitest 95/95 · arch clean · eslint 0 on touched · build clean **with no chunk-size warning**
-- [ ] Owner spot-check: consumer dashboard + check-in behave identically on first load (offline PWA shell still works; update deferral during video unbroken)
+- [x] Owner spot-check: consumer dashboard + check-in behave identically on first load — **verified 2026-12-26** (local checks 1–4 + production deploy green, check-in opens/closes clean)
+- [ ] Offline PWA shell + update deferral during video — **not yet exercised; re-check in Phase 5 full flow**
 - [ ] Known remainder (Phase 6 candidate, NOT plan scope): `recharts` (~113 kB gzip) rides the shared dashboard chunk because insights charts import it statically — it always shipped pre-split, so this is not a regression
 
 ---
@@ -310,9 +311,9 @@ git push origin pro-b2b
 ## Phase 5 — Test + MVP (Days 10–12)
 
 ### 5.1 [AI] Dev-bypass + integration tests
-**Prompt:** "Add Pro tables to dev-bypass mock Supabase client's table map (no 400 errors). Write integration test: director subscribes → `subscriptions.status` active → faculty reads `managed_freebrainers` in org → second org invisible. Verify `credits_ledger` idempotency (same webhook twice = one credit)."
+**Prompt:** "~~Add Pro tables to dev-bypass mock Supabase client's table map (no 400 errors).~~ *Superseded 2026-12-26: there is no table map — `mockTables.ts` reads any `dev_table_<name>` and returns `[]` when absent; Pro preview data comes from `seedDevProTables()` and the real uuid-400 cause (Preview Role without Bypass Auth) is fixed — see 'Dev-Role Preview Hardening'.* Write integration test: director subscribes → `subscriptions.status` active → faculty reads `managed_freebrainers` in org → second org invisible. Verify `credits_ledger` idempotency (same webhook twice = one credit)."
 **Test criteria:**
-- [ ] Dev-bypass (admin Preview Role) on a Pro screen → no `400 invalid input syntax for type uuid` errors
+- [ ] Dev-bypass (admin Preview Role) on a Pro screen → no `400 invalid input syntax for type uuid` errors — **fixed 2026-12-26 (see hardening note); needs an owner eyeball of the console on each Pro screen**
 - [ ] Integration test suite passes
 - [ ] Two-org RLS test passes (org B sees nothing of org A)
 
@@ -339,10 +340,10 @@ git push origin pro-b2b
 ### 5.4 [AI] Director public/private sharing toggle *(added 2026-12-22 from the CTO review 2026-12-19)*
 **Prompt:** "Director-only switch on the Pro dashboard: `ResidentSharingToggle` + `useOrgSharing` read/write `organizations.share_residents` (migration 70, DEFAULT true = today's behavior, optimistic toggle with rollback). Migration 70 also rewrites the `community_posts` SELECT policy: a post attributed to an org resident (a `posted_as_pro` post linked to the org, or `on_behalf_of_id` pointing at an org resident) is hidden from everyone except its author while that org's sharing is off. Enforcement is server-side via SECURITY DEFINER `is_org_sharing_enabled()`, so a stale client cannot leak; consumer posts (no org link) are untouched. Faculty render nothing (same `b2b_director` gate as FacultyInvite/OrgMembers)."
 **Test criteria:**
-- [ ] Migration 70 runs clean — verify query returns `column_exists = 1`, `policy_exists = 1`
-- [ ] Toggle visible to the director only; choice persists across reload (SQL: `select share_residents from organizations`)
-- [ ] Sharing off → org-attributed posts invisible to another account, author still sees their own post; consumer posts unaffected
-- [ ] Sharing on (default) → feed byte-identical to before — zero behavior change for existing orgs
+- [x] Migration 70 runs clean — **verified 2026-12-26** (self-repair added same day: live DB was missing `posted_as_pro`, run now succeeds; verify = `share_column 1 / policy_exists 1 / attribution_columns 2`)
+- [x] Toggle visible to the director; choice persists across reload — **verified 2026-12-26** (SQL flips `true ↔ false` with the switch; faculty-hides-it spot-check still open)
+- [ ] Sharing off → org-attributed posts invisible to another account, author still sees their own post; consumer posts unaffected — **needs an end-to-end post: the B2B composer cannot attach residents yet (known deferral); schedule with Phase 5 full flow**
+- [ ] Sharing on (default) → feed byte-identical to before — zero behavior change for existing orgs — **owner eyeball of the community feed pending**
 
 ---
 
@@ -375,6 +376,40 @@ git push origin pro-b2b
 - [ ] Every reported issue has a fix or a documented deferral
 - [ ] Zero failed webhook deliveries in logs over the test window
 - [ ] BrainAvatar + animations pass your "feels light and fast" bar on a real phone
+
+---
+
+## Dev-Role Preview Hardening (2026-12-26 — done, supports Phase 3 + 5 validation)
+
+A code review of the dev-bypass stack against what the remaining steps need found one blocker and several gaps. Fixed in this pass:
+
+- **Blocker — Preview Role without "Bypass Auth" ran against the REAL Supabase client** with `dev-user-id` → every Pro query 400'd ("invalid input syntax for type uuid") and `saveProfile` could write to the live `profiles` table. Selecting any role in the menu now also sets `dev_bypass_auth`, so the mock client is always active (the debug panel's `dataMode: MOCK` line confirms it).
+- **Faculty preview rendered director-only UI** — the membership row was seeded once as `b2b_director` and never followed the menu. `syncPreviewOrgRole()` now keeps the seat's role in step with the selection (covered by a test).
+- **OrgMembers was always empty** — the `manage-users` Edge Function refuses to run in bypass, so the list short-circuited to "No members yet". `listPreviewOrgMembers()` serves the same shape from the mock seat table + profiles. The seed now has **two** seats (director + faculty) and the staff leaderboard has **two** rows — one row proves nothing.
+- **Bypass check-in dropped its side effects** — no FreeBrain score credit, no Wall post, no `daily_checkins` row, so step 3.3's score cards read 0 and check-in → Wall was untestable. The bypass branch now runs the same score + `postToWall` + row write as production (`isDevBypassMode()`-guarded so it can never touch the live DB).
+- **Preview streak/tallies were hard-coded** (`streak = 1`, `0/0/0`) — extracted `src/lib/checkinStats.ts` (`summarizeCheckIns`) as ONE definition used by both the production and bypass branches, and added `src/lib/devCheckInHistory.ts` to seed 30 plausible past days for `dev-` accounts only (never today, never a real UUID, never overwrites an existing row).
+- **`seedMockTables` wholesale-overwrote `profiles` and `user_roles`** on every BrainLover load — it wiped `profiles.email` (breaking mock email lookups) and reset b2b seats to `freebrainer`. Both now merge by key.
+- **Mock client had no `.or()`** — call sites (JoinTeam, RallyTeam, onboarding) silently fell into `catch` and reported a false "not found" in preview. Added, plus a test.
+- **Admin preview landed on the consumer overview** instead of `/admin`.
+- **`organizations.share_residents` was never seeded**, so the director toggle read `undefined`.
+- **Org name / staff attribution / residents card**: the seeded org is now named "Facility Dashboard"; the two check-ins recorded on Avery's days are attributed to faculty seats (Sam Preview 2 days/20 pts, Rosa Sample 1 day/10 pts) instead of the director, so the staff "Points leaderboard" ranks faculty only and the platform admin never appears there; and a **Residents card** (new: `buildResidentLeaderboard` + `ResidentLeaderboardCard`, ranking residents by check-in days) lists Avery Preview and Robin Sample. This residents-ranking card is a owner-mandated override of "residents are never credited" — flagged here so it stays a deliberate, documented exception.
+
+Known gaps deliberately NOT fixed (not plan-blocking):
+
+- No preview menu entry for `caregiver_type = "professional"` (legacy `/pro` dashboard) — Phase 5 item.
+- Mock never enforces `UNIQUE(org_id, email)` on invites, so duplicate-invite protection (`23505`) can't be demonstrated in preview.
+- Mock `.not(col, op, val)` only implements `IS NOT NULL` (one cosmetic call site in `lib/youtube/storage.ts`).
+- `devBypass.ts` (507), `mockSupabase.ts` (342) and `useCheckInData.ts` (641) exceed the 300-line rule — all pre-existing; splitting them is a regression-risk refactor, deferred.
+
+Validation for the reviewer: in Preview Role, check the debug panel says `dataMode: MOCK`, then (a) b2b_director → Pro dashboard: org named "Facility Dashboard", Residents card (Avery Preview 2 check-in days, Robin Sample 1), Faculty Leaderboard with 2 faculty rows (Sam Preview 20 pts, Rosa Sample 10 pts), 2 residents, 3 org members (1 director + 2 faculty), toggle on; (b) b2b_faculty → same screens but NO invite button and NO sharing toggle; (c) freebrainer → streak card shows a real streak, check-in submit moves the score and posts to the Wall; (d) the legacy `/pro` page (reached via "Facility tools") still renders for b2b members as their data-verification screen: the FreeBrainer Roster lists Avery Preview / Robin Sample by name with condition, today status and streak from the seeded resident `daily_checkins`; the "Symptom Correlation" card shows the merged weekly Movement Insights (per-week average movement minutes + average general wellness across all residents, via `OrgWeeklyMovementCard` slot — consumer/professional caregivers keep the per-patient chart); clicking a roster row opens the drawer with that resident's own chart/history/name. If names/dates look stale, clear `dev_*` localStorage keys once so the b2b seed re-runs fresh.
+
+---
+
+## Post-Plan Backlog (owner notes, 2026-12-26 — NOT plan scope, do not build until Phase 6+)
+
+1. **Faculty/community wall on Pro surfaces** — there is no wall for faculty today; faculty check-in → wall sharing was an explicit deferral ("build later"). Owner wants one eventually.
+2. **Community page UI fixes** (owner's list): (a) feed should be infinite scroll; (b) the filters "All Posts / SOS / Recommendations" belong below the header break; (c) "Post to Wall" should be a right-aligned button in the header.
+3. **recharts out of the shared dashboard chunk** (from 3.5's remainder note).
 
 ---
 

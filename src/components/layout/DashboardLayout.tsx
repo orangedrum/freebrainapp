@@ -284,6 +284,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       return;
                     }
                     // Handle role switches (dashboard views)
+                    // Preview Role MUST run against the mock client
+                    // (AGENTS.md §4 "One Code Path"): without the bypass flag
+                    // the real client receives `dev-user-id` and every Pro
+                    // query 400s with "invalid input syntax for type uuid".
+                    // Stays on until sign-out clears it — the debug panel's
+                    // `dataMode` line tells you which mode you are in.
+                    if (val !== "new_user") {
+                      localStorage.setItem("dev_bypass_auth", "true");
+                    }
                     setUserRole(val === "new_user" ? null : val);
                     if (val === "brainlover") {
                       window.location.href = "/caregiver";
@@ -297,6 +306,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       window.location.href = "/pro/account";
                     } else if (val === "new_user") {
                       window.location.href = "/onboarding";
+                    } else if (val === "admin") {
+                      // Platform admin preview lands on the admin screens, not
+                      // the consumer overview (the sidebar link reaches /admin,
+                      // so the menu entry should match it).
+                      window.location.href = "/admin";
                     } else {
                       window.location.href = "/";
                     }

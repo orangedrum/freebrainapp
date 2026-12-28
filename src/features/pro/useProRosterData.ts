@@ -13,6 +13,8 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { fetchVisibleCareLists } from "@/lib/orgScope";
+import { summarizeCheckIns, type CheckInRow } from "@/lib/checkinStats";
 
 export interface RosterEntry {
   user_id: string;
@@ -49,22 +51,19 @@ export function useProRosterData(proId: string | undefined) {
     if (!proId) return;
     setIsLoading(true);
     try {
-      // 1. Get all FreeBrainers linked via caregiver_links
-      const { data: links } = await supabase
-        .from("caregiver_links")
-        .select("patient_id")
-        .eq("caregiver_id", proId);
+      // 1+2. Linked FreeBrainers + managed sub-accounts, personal rows
+      // UNION the viewer's whole org (orgScope) — a faculty member must
+      // see residents the director added, not only their own rows. This
+      // is the same single scope read every other list surface uses.
+      const { managedFreebrainers: managed, caregiverLinks: links } =
+        await fetchVisibleCareLists(proId, "id, display_name, conditions", "patient_id");
 
-      const patientIds: string[] = (links || []).map((l: any) => l.patient_id);
-
-      // 2. Also get managed sub-accounts
-      const { data: managed } = await supabase
-        .from("managed_freebrainers")
-        .select("id, display_name")
-        .eq("managed_by", proId);
-
-      const managedIds: string[] = (managed || []).map((m: any) => m.id);
-      const allIds = [...patientIds, ...managedIds];
+      const allIds = Array.from(
+        new Set([
+          ...links.map((l) => l.patient_id),
+          ...managed.map((m) => m.id),
+        ])
+      ).filter(Boolean);
 
       if (allIds.length === 0) {
         setRoster([]);
@@ -80,60 +79,59 @@ export function useProRosterData(proId: string | undefined) {
       const profileMap = new Map<string, any>();
       (profiles || []).forEach((p: any) => profileMap.set(p.user_id, p));
 
-      // 4. Fetch today's check-ins
-      const todayStr = new Date().toISOString().split("T")[0];
-      const { data: todayCheckins } = await supabase
-        .from("daily_checkins")
-        .select("user_id, streak_count")
-        .gte("created_at", `${todayStr}T00:00:00.000Z`)
-        .in("user_id", allIds);
-
-      const checkinMap = new Map<string, any>();
-      (todayCheckins || []).forEach((c: any) => checkinMap.set(c.user_id, c));
-
-      // 5. Fetch latest streak for each FreeBrainer (most recent check-in)
-      const { data: latestCheckins } = await supabase
-        .from("daily_checkins")
-        .select("user_id, streak_count")
-        .in("user_id", allIds)
-        .order("created_at", { ascending: false });
-
-      const streakMap = new Map<string, number>();
-      (latestCheckins || []).forEach((c: any) => {
-        if (!streakMap.has(c.user_id)) {
-          streakMap.set(c.user_id, c.streak_count || 0);
-        }
+      // Managed sub-accounts have no `profiles` row (hosted data — no
+      // auth.users entry), so fall back to their `managed_freebrainers`
+      // display_name instead of "FreeBrainer".
+      const managedNames = new Map<string, string>();
+      const managedConditions = new Map<string, string>();
+      managed.forEach((m: any) => {
+        if (m.id && m.display_name) managedNames.set(m.id, m.display_name);
+        if (m.id && m.conditions) managedConditions.set(m.id, m.conditions);
       });
 
-      // 6. Fetch 30-day check-in history for aggregate stats
+      // 4-6. ONE 30-day `daily_checkins` fetch drives today status,
+      // streak and recent dates. (This used to select a `streak_count`
+      // column that exists in no migration — the query failed in
+      // production and silently zeroed the roster. Streak now comes
+      // from the shared summarizeCheckIns, same as every other surface.)
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const sinceStr = thirtyDaysAgo.toISOString().split("T")[0];
 
       const { data: recentCheckins } = await supabase
         .from("daily_checkins")
-        .select("user_id, created_at")
+        .select("user_id, checkin_date, checkin_status, moved")
         .in("user_id", allIds)
-        .gte("created_at", thirtyDaysAgo.toISOString())
-        .order("created_at", { ascending: true });
+        .gte("checkin_date", sinceStr)
+        .order("checkin_date", { ascending: true });
 
-      const recentDatesMap = new Map<string, string[]>();
+      const todayDate = new Date();
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const todayStr = `${todayDate.getFullYear()}-${pad(todayDate.getMonth() + 1)}-${pad(todayDate.getDate())}`;
+
+      const rowsByUser = new Map<string, CheckInRow[]>();
       (recentCheckins || []).forEach((c: any) => {
-        const uid = c.user_id;
-        const dateStr = new Date(c.created_at).toISOString().split("T")[0];
-        if (!recentDatesMap.has(uid)) recentDatesMap.set(uid, []);
-        const dates = recentDatesMap.get(uid)!;
-        if (!dates.includes(dateStr)) dates.push(dateStr);
+        if (!rowsByUser.has(c.user_id)) rowsByUser.set(c.user_id, []);
+        rowsByUser.get(c.user_id)!.push(c);
+      });
+
+      const checkedInTodayIds = new Set<string>();
+      const streakMap = new Map<string, number>();
+      const recentDatesMap = new Map<string, string[]>();
+      rowsByUser.forEach((rows, uid) => {
+        if (rows.some((r) => r.checkin_date === todayStr)) checkedInTodayIds.add(uid);
+        streakMap.set(uid, summarizeCheckIns(rows).streak);
+        recentDatesMap.set(uid, Array.from(new Set(rows.map((r) => r.checkin_date))));
       });
 
       // 7. Build roster entries
       const entries: RosterEntry[] = allIds.map((id) => {
         const profile = profileMap.get(id);
-        const checkin = checkinMap.get(id);
         return {
           user_id: id,
-          display_name: profile?.display_name || "FreeBrainer",
-          condition: profile?.condition || null,
-          has_checked_in_today: !!checkin,
+          display_name: profile?.display_name || managedNames.get(id) || "FreeBrainer",
+          condition: profile?.condition || managedConditions.get(id) || null,
+          has_checked_in_today: checkedInTodayIds.has(id),
           streak: streakMap.get(id) || 0,
           recent_checkin_dates: recentDatesMap.get(id) || [],
         };

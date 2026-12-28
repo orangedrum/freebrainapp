@@ -26,7 +26,7 @@ let tables: FakeTables;
 let failExec: FailFn | null;
 
 beforeEach(() => {
-  tables = { managed_checkins: [], profiles: [] };
+  tables = { managed_checkins: [], profiles: [], daily_checkins: [] };
   failExec = null;
   fromMock.mockReset();
   vi.mocked(addFreeBrainPoints).mockClear();
@@ -61,6 +61,29 @@ describe("useOrgCheckins — proxy points credit (PRO_B2B_PLAN 2.8)", () => {
     });
     expect(vi.mocked(addFreeBrainPoints)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(addFreeBrainPoints)).toHaveBeenCalledWith("faculty-1", 10);
+  });
+
+  it("mirrors the check-in into daily_checkins so roster/drawer/weekly surfaces see it", async () => {
+    const { result } = renderHook(() => useOrgCheckins("org-1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.recordCheckIn("resident-1");
+    });
+    // Same-day re-record must upsert the mirror row, never duplicate it.
+    await act(async () => {
+      await result.current.recordCheckIn("resident-1");
+    });
+
+    expect(tables.managed_checkins).toHaveLength(1);
+    expect(tables.daily_checkins).toHaveLength(1);
+    expect(tables.daily_checkins[0]).toMatchObject({
+      user_id: "resident-1",
+      moved: true,
+      checkin_status: "moved",
+      points_earned: 10,
+    });
+    expect(tables.daily_checkins[0].checkin_date).toBeTruthy();
   });
 
   it("never double-credits a same-day re-record", async () => {
