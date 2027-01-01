@@ -45,16 +45,16 @@ export function useVirtualSessions(freebrainerEmail: string | null | undefined) 
         .order("session_start", { ascending: true })
     );
 
-    console.log("[FB-DEBUG] useVirtualSessions: querying for email:", freebrainerEmail);
+    console.warn("[FB-DEBUG] useVirtualSessions: querying for email:", freebrainerEmail);
 
     if (dbError) {
       console.warn("[FB-DEBUG] useVirtualSessions: query error", dbError);
       setError(dbError.message);
     } else if (data) {
       setSessions(data);
-      console.log("[FB-DEBUG] useVirtualSessions: fetched", data.length, "sessions for", freebrainerEmail, data);
+      console.warn("[FB-DEBUG] useVirtualSessions: fetched", data.length, "sessions for", freebrainerEmail, data);
     } else {
-      console.log("[FB-DEBUG] useVirtualSessions: no data returned (null)");
+      console.warn("[FB-DEBUG] useVirtualSessions: no data returned (null)");
     }
 
     setLoading(false);

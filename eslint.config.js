@@ -21,6 +21,14 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // Demoted to warnings 2026-12-30 (owner decision): the surfaces carrying
+      // the `any`/empty-catch debt are slated for redesign, so CI must not
+      // block on style debt. Warnings stay visible; correctness rules
+      // (react-hooks/rules-of-hooks etc.) remain errors.
+      "@typescript-eslint/no-explicit-any": "warn",
+      "no-empty": "warn",
+      "prefer-const": "warn",
+      "max-lines": ["warn", { "max": 350, "skipBlankLines": true, "skipComments": true }],
     },
   },
   {

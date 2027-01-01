@@ -70,7 +70,7 @@ export function seedDevCaregiverLinks(force = false): void {
   }
   if (changed || existing.length === 0) {
     localStorage.setItem(key, JSON.stringify(merged));
-    console.log(`[FB-DEBUG] seedDevCaregiverLinks: merged ${merged.length} patient links (force=${force})`);
+    console.warn(`[FB-DEBUG] seedDevCaregiverLinks: merged ${merged.length} patient links (force=${force})`);
   }
 
   // Also seed a mock team so the Love page team section renders
@@ -439,13 +439,6 @@ export function seedDevTeam(): void {
   }
 }
 
-/** Returns mock display names for dev-patient IDs. */
-export function getDevPatientName(patientId: string): string | null {
-  if (patientId === `${DEV_PATIENT_PREFIX}1`) return "Jean K.";
-  if (patientId === `${DEV_PATIENT_PREFIX}2`) return "Maria S.";
-  return null;
-}
-
 /** Returns today's date string (yyyy-MM-dd) in LOCAL time. */
 function todayStr(): string {
   const d = new Date();
@@ -515,7 +508,7 @@ export function createDevSubAccount(opts: {
     })
   );
 
-  console.log(`[FB-DEBUG] createDevSubAccount: created mock patient ${patientId} (${name})`);
+  console.warn(`[FB-DEBUG] createDevSubAccount: created mock patient ${patientId} (${name})`);
 
   return { id: patientId, name };
 }

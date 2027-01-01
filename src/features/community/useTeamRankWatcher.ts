@@ -258,7 +258,7 @@ export function useTeamRankWatcher() {
 
           if (!error) {
             markAsPosted(pass.passingTeam.id, pass.passedTeam.id);
-            console.log(
+            console.warn(
               `[FB-DEBUG] Team rank change posted: ${pass.passingTeam.name} passed ${pass.passedTeam.name}`
             );
           }

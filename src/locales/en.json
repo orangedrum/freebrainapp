@@ -236,6 +236,7 @@
     "generalWellness": "General Wellness Goals",
     "biometricMetrics": "Biometric Wearable Metrics (Requires Device)",
     "disclaimer": "FreeBrain tracks wellness & habit consistency for personal support. Not a medical diagnostic tool.",
+    "uploadFailed": "Upload failed",
     "symptomsPlaceholder": "Describe your movement feeling or press the mic for speech-to-text...",
     "step1": {
       "title": "I am a....",

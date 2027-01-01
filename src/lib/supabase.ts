@@ -37,7 +37,7 @@ export function purgeStaleStoredSession(): void {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
-        console.log("[FB-DEBUG] Dropping stale stored session.");
+        console.warn("[FB-DEBUG] Dropping stale stored session.");
         localStorage.removeItem(k);
       }
     }

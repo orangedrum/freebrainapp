@@ -28,7 +28,7 @@ export default function JoinTeam() {
     const processInvite = async () => {
       if (isLoading) return;
 
-      console.log("[FB-DEBUG] JoinTeam: URL params", {
+      console.warn("[FB-DEBUG] JoinTeam: URL params", {
         href: window.location.href,
         search: window.location.search,
         teamId, caregiverId, patientId, fbName, inviterName, kind,
@@ -49,7 +49,7 @@ export default function JoinTeam() {
         effectiveCaregiverId = effectiveCaregiverId || meta.fb_invite_caregiver_id;
         effectiveFbName = effectiveFbName || meta.fb_invite_patient_name;
         effectiveInviterName = effectiveInviterName || meta.fb_invite_inviter_name;
-        console.log("[FB-DEBUG] JoinTeam: recovered invite context from user_metadata:", meta);
+        console.warn("[FB-DEBUG] JoinTeam: recovered invite context from user_metadata:", meta);
       }
 
       // 2. Check localStorage (set by inviter's browser before sending OTP)
@@ -64,7 +64,7 @@ export default function JoinTeam() {
           effectiveCaregiverId = effectiveCaregiverId || ctx.caregiverId;
           effectiveFbName = effectiveFbName || ctx.patientName;
           effectiveInviterName = effectiveInviterName || ctx.inviterName;
-          console.log("[FB-DEBUG] JoinTeam: recovered invite context from localStorage:", ctx);
+          console.warn("[FB-DEBUG] JoinTeam: recovered invite context from localStorage:", ctx);
         } catch (e) { /* ignore */ }
       }
 
@@ -79,7 +79,7 @@ export default function JoinTeam() {
         if (ctx) {
           const isDevPatient = (id: string | null) => !!id && id.startsWith("dev-patient-");
           if (ctx.patientId && !isDevPatient(ctx.patientId) && isDevPatient(effectivePatientId)) {
-            console.log("[FB-DEBUG] JoinTeam: overriding dev-patient ID with real UUID from Supabase:", ctx.patientId);
+            console.warn("[FB-DEBUG] JoinTeam: overriding dev-patient ID with real UUID from Supabase:", ctx.patientId);
             effectivePatientId = ctx.patientId;
           } else {
             effectivePatientId = effectivePatientId || ctx.patientId;
@@ -93,7 +93,7 @@ export default function JoinTeam() {
           effectiveFbName = effectiveFbName || ctx.patientName;
           // Always overwrite inviterName from Supabase — it's the most reliable source
           effectiveInviterName = ctx.inviterName || effectiveInviterName;
-          console.log("[FB-DEBUG] JoinTeam: recovered invite context from Supabase:", ctx);
+          console.warn("[FB-DEBUG] JoinTeam: recovered invite context from Supabase:", ctx);
         }
       }
 
@@ -105,7 +105,7 @@ export default function JoinTeam() {
       if (effectivePatientId && effectivePatientId.startsWith("dev-patient-")) {
         const mappedId = localStorage.getItem(`fb_patient_id_map_${effectivePatientId}`);
         if (mappedId) {
-          console.log("[FB-DEBUG] JoinTeam: resolved dev-patient ID", effectivePatientId, "→", mappedId);
+          console.warn("[FB-DEBUG] JoinTeam: resolved dev-patient ID", effectivePatientId, "→", mappedId);
           effectivePatientId = mappedId;
         } else {
           console.warn("[FB-DEBUG] JoinTeam: dev-patient ID", effectivePatientId, "has no mapping — invite may have been sent before the original BrainLover authenticated");
@@ -180,7 +180,7 @@ export default function JoinTeam() {
               );
             }
           } catch (e) {
-            console.log("[FB-DEBUG] JoinTeam: team insertion skipped", e);
+            console.warn("[FB-DEBUG] JoinTeam: team insertion skipped", e);
           }
         };
 
@@ -221,7 +221,7 @@ export default function JoinTeam() {
                 console.error("[FB-DEBUG] JoinTeam: caregiver_links insert failed:", linkErr.message);
                 throw new Error(`Failed to link: ${linkErr.message}`);
               }
-              console.log("[FB-DEBUG] JoinTeam: caregiver_links insert succeeded for patient:", patientUid);
+              console.warn("[FB-DEBUG] JoinTeam: caregiver_links insert succeeded for patient:", patientUid);
             }
             const { ensureSameTeam } = await import("@/features/shared/useSubAccountCreate");
             await ensureSameTeam(caregiverUid, patientUid);

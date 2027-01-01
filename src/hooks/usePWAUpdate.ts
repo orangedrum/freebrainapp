@@ -30,7 +30,7 @@ let checkInProgress = false;
 export function setCheckInProgressGlobal(value: boolean) {
   checkInProgress = value;
   if (value) {
-    console.log("[FB-DEBUG] PWA update: check-in in progress, deferring reload");
+    console.warn("[FB-DEBUG] PWA update: check-in in progress, deferring reload");
   }
 }
 
@@ -38,7 +38,7 @@ export function usePWAUpdate() {
   const pendingReloadRef = useRef(false);
 
   const safeReload = useCallback(() => {
-    console.log("[FB-DEBUG] PWA update: applying silent reload");
+    console.warn("[FB-DEBUG] PWA update: applying silent reload");
     window.location.reload();
   }, []);
 
@@ -50,7 +50,7 @@ export function usePWAUpdate() {
     // This is our signal that a reload is pending.
     const handleControllerChange = () => {
       if (checkInProgress) {
-        console.log("[FB-DEBUG] PWA update: new SW active but check-in in progress — deferring reload");
+        console.warn("[FB-DEBUG] PWA update: new SW active but check-in in progress — deferring reload");
         pendingReloadRef.current = true;
       } else {
         safeReload();
@@ -66,7 +66,7 @@ export function usePWAUpdate() {
     const handleMessage = (event: MessageEvent) => {
       if (event.data && event.data.type === "SKIP_WAITING") {
         if (checkInProgress) {
-          console.log("[FB-DEBUG] PWA update: SKIP_WAITING received but check-in in progress — deferring");
+          console.warn("[FB-DEBUG] PWA update: SKIP_WAITING received but check-in in progress — deferring");
           pendingReloadRef.current = true;
         }
       }
@@ -106,7 +106,7 @@ export function usePWAUpdate() {
     // where a stale SW blocks updates because the modal keeps re-opening.
     const deferredCheck = setInterval(() => {
       if (pendingReloadRef.current && !checkInProgress) {
-        console.log("[FB-DEBUG] PWA update: check-in complete, applying deferred reload");
+        console.warn("[FB-DEBUG] PWA update: check-in complete, applying deferred reload");
         pendingReloadRef.current = false;
         safeReload();
       }
@@ -117,7 +117,7 @@ export function usePWAUpdate() {
     // check-in modal, which blocks the PWA update that would fix it.
     const maxDeferral = setTimeout(() => {
       if (pendingReloadRef.current) {
-        console.log("[FB-DEBUG] PWA update: max deferral reached, forcing reload");
+        console.warn("[FB-DEBUG] PWA update: max deferral reached, forcing reload");
         pendingReloadRef.current = false;
         safeReload();
       }

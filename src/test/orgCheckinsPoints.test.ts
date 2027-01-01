@@ -136,8 +136,31 @@ describe("useOrgCheckins — proxy points credit (PRO_B2B_PLAN 2.8)", () => {
     expect(tables.managed_checkins).toHaveLength(1);
     expect(vi.mocked(addFreeBrainPoints)).not.toHaveBeenCalled();
     expect(warnSpy).toHaveBeenCalledWith(
-      "[FB-DEBUG] recordCheckIn pre-check failed:",
+      "[FB-DEBUG] managed check-in pre-check failed:",
       "simulated read failure"
+    );
+  });
+
+  it("returns false without crediting when the managed insert fails", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    failExec = (table, mode) =>
+      table === "managed_checkins" && mode === "insert" ? "simulated insert failure" : null;
+
+    const { result } = renderHook(() => useOrgCheckins("org-1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.recordCheckIn("resident-1");
+    });
+
+    // No managed row landed → no daily mirror, no credit, honest false.
+    expect(ok).toBe(false);
+    expect(tables.managed_checkins).toHaveLength(0);
+    expect(tables.daily_checkins).toHaveLength(0);
+    expect(vi.mocked(addFreeBrainPoints)).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[FB-DEBUG] recordCheckIn failed: managed write did not complete"
     );
   });
 

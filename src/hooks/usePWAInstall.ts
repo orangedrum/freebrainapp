@@ -30,7 +30,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e: Event) => {
     e.preventDefault();
     (window as any).__fbDeferredPrompt = e;
-    console.log("[FB-DEBUG] beforeinstallprompt captured (pre-React)");
+    console.warn("[FB-DEBUG] beforeinstallprompt captured (pre-React)");
   });
 }
 
@@ -86,7 +86,7 @@ export function usePWAInstall() {
         const cleanUrl = window.location.pathname;
         window.history.replaceState({}, "", cleanUrl);
       }, 100);
-      console.log("[FB-DEBUG] install=1 detected — forcing install prompt");
+      console.warn("[FB-DEBUG] install=1 detected — forcing install prompt");
     } else {
       // Check if a previous page set the force flag
       try {
@@ -102,10 +102,10 @@ export function usePWAInstall() {
   // trigger it so the user sees the system install dialog immediately.
   useEffect(() => {
     if (!forceInstallPrompt || !deferredPrompt || isInstalled) return;
-    console.log("[FB-DEBUG] Auto-firing install prompt (install=1 + beforeinstallprompt ready)");
+    console.warn("[FB-DEBUG] Auto-firing install prompt (install=1 + beforeinstallprompt ready)");
     deferredPrompt.prompt();
     deferredPrompt.userChoice.then((choice: { outcome: "accepted" | "dismissed" }) => {
-      console.log("[FB-DEBUG] Install prompt result:", choice.outcome);
+      console.warn("[FB-DEBUG] Install prompt result:", choice.outcome);
       setDeferredPrompt(null);
       (window as any).__fbDeferredPrompt = null;
       // Clear the force flag after the prompt is resolved

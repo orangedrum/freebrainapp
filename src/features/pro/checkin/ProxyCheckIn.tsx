@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { POINTS_PER_CHECKIN } from "@/features/pro/checkin/useOrgCheckins";
+import { POINTS_PER_CHECKIN } from "@/lib/checkinMirror";
 import type { OrgResident } from "@/features/pro/residents/useOrgResidents";
 
 interface Props {

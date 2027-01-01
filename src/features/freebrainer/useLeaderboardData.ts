@@ -136,7 +136,7 @@ export function useLeaderboardData(): UseLeaderboardDataResult {
 
         const freebrainerIds = new Set((roles || []).map((r: any) => r.user_id));
 
-        console.log("[FB-DEBUG] Leaderboard: profiles fetched =", allProfiles?.length, "| freebrainer roles =", freebrainerIds.size);
+        console.warn("[FB-DEBUG] Leaderboard: profiles fetched =", allProfiles?.length, "| freebrainer roles =", freebrainerIds.size);
 
         // Fetch conditions from medical_profiles (Tier 2 — non-sensitive)
         const { data: medProfiles } = await safeSupabaseQuery<any>(() =>

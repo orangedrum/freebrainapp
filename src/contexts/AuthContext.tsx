@@ -205,11 +205,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const { data: roleData, error: roleError } = await supabase.from('user_roles').select('role').eq('user_id', userId) as { data: any[] | null, error: any };
     if (roleError) console.error("🚨 AuthContext: Error fetching user role:", roleError);
-    console.log("🔍 AuthContext: Fetched roleData:", roleData);
+    console.warn("[FB-DEBUG] AuthContext: Fetched roleData:", roleData);
 
     const { data: profileData, error: profileError } = await supabase.from('profiles').select('onboarding_completed').eq('user_id', userId).maybeSingle() as { data: any | null, error: any };
     if (profileError) console.error("🚨 AuthContext: Error fetching profile:", profileError);
-    console.log("🔍 AuthContext: Fetched profileData:", profileData);
+    console.warn("[FB-DEBUG] AuthContext: Fetched profileData:", profileData);
 
     // FreeBrain Pro members arrive with their identity already proven by
     // accept_org_invite() (org + role + verified email) and have no consumer

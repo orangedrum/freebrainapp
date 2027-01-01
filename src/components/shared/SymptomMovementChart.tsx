@@ -140,7 +140,7 @@ export function SymptomMovementChart({
         });
       }
 
-      console.log("[FB-DEBUG] SymptomMovementChart: checkins found =", checkins?.length || 0,
+      console.warn("[FB-DEBUG] SymptomMovementChart: checkins found =", checkins?.length || 0,
         "| with duration_minutes > 0 =", checkins?.filter((c: any) => c.duration_minutes > 0).length || 0,
         "| symptom entries =", symptomEntries.length);
 

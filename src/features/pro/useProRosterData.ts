@@ -82,6 +82,21 @@ export function useProRosterData(proId: string | undefined) {
       const profileMap = new Map<string, any>();
       (profiles || []).forEach((p: any) => profileMap.set(p.user_id, p));
 
+      // Conditions live in `medical_profiles.neurological_condition` (the
+      // `profiles.condition` the old select asked for never existed).
+      // Best-effort: a failed/RLS-hidden read just leaves condition null,
+      // same graceful fallback the managed-row conditions already use.
+      const { data: medicalProfiles } = await supabase
+        .from("medical_profiles")
+        .select("user_id, neurological_condition")
+        .in("user_id", allIds);
+      const conditionMap = new Map<string, string>();
+      (medicalProfiles || []).forEach((mp: any) => {
+        if (mp?.user_id && mp?.neurological_condition) {
+          conditionMap.set(mp.user_id, mp.neurological_condition);
+        }
+      });
+
       // Managed sub-accounts have no `profiles` row (hosted data — no
       // auth.users entry), so fall back to their `managed_freebrainers`
       // display_name instead of "FreeBrainer".
@@ -132,13 +147,9 @@ export function useProRosterData(proId: string | undefined) {
       // instead of a theory (ids expose duplicate/mismatched residents,
       // dates expose timezone/format drift, unionRows=0 exposes RLS).
       console.warn(
-        `[FB-DEBUG] roster verdict: today=${todayStr} entries=[${(() => {
-          const flags = allIds.map((id) => {
-            const name = profileMap.get(id)?.display_name || managedNames.get(id) || "?";
-            return `${name}#${id}=${checkedInTodayIds.has(id) ? "Y" : "N"}`;
-          });
-          return flags.join(", ");
-        })()}] unionRows=${recentCheckins.length} unionSample=${recentCheckins
+        `[FB-DEBUG] roster verdict: today=${todayStr} entries=[${allIds
+          .map((id) => `${id}=${checkedInTodayIds.has(id) ? "Y" : "N"}`)
+          .join(", ")}] unionRows=${recentCheckins.length} unionSample=${recentCheckins
           .slice(-8)
           .map((d) => `${d.user_id}@${d.checkin_date}`)
           .join(" ")}`
@@ -150,7 +161,7 @@ export function useProRosterData(proId: string | undefined) {
         return {
           user_id: id,
           display_name: profile?.display_name || managedNames.get(id) || "FreeBrainer",
-          condition: managedConditions.get(id) || null,
+          condition: managedConditions.get(id) || conditionMap.get(id) || null,
           has_checked_in_today: checkedInTodayIds.has(id),
           streak: streakMap.get(id) || 0,
           recent_checkin_dates: recentDatesMap.get(id) || [],

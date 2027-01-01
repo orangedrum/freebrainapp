@@ -323,7 +323,7 @@ export async function sendBrainLoverInvite(
         .select("id")
         .single()
     );
-    console.log("[FB-DEBUG] sendBrainLoverInvite: Supabase upsert result:", upsertResult);
+    console.warn("[FB-DEBUG] sendBrainLoverInvite: Supabase upsert result:", upsertResult);
   } catch (e) {
     console.warn("[FB-DEBUG] sendBrainLoverInvite: Supabase upsert failed (non-fatal):", e);
   }
@@ -343,7 +343,7 @@ export async function sendBrainLoverInvite(
     kind: opts?.kind ?? (context.patientId ? "support_existing_fb" : "join_as_brainlover"),
   });
 
-  console.log("[FB-DEBUG] sendBrainLoverInvite:", {
+  console.warn("[FB-DEBUG] sendBrainLoverInvite:", {
     email: cleanEmail,
     redirectUrl,
     patientId: context.patientId,
@@ -375,7 +375,7 @@ export async function sendBrainLoverInvite(
     return { success: false, error: otpError.message };
   }
 
-  console.log("[FB-DEBUG] sendBrainLoverInvite: OTP call succeeded (no error from Supabase)");
+  console.warn("[FB-DEBUG] sendBrainLoverInvite: OTP call succeeded (no error from Supabase)");
 
   // 4. Notify listeners to refresh their invite lists
   window.dispatchEvent(new Event("fb-invite-sent"));

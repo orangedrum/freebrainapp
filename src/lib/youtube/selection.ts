@@ -38,7 +38,7 @@ function isCacheStale(cachedAt: number): boolean {
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      console.log("[FB-DEBUG] visibilitychange → visible, clearing in-memory video cache");
+      console.warn("[FB-DEBUG] visibilitychange → visible, clearing in-memory video cache");
       clearPlaylistVideoCache();
     }
   });
@@ -57,19 +57,19 @@ export async function fetchPlaylistVideos(
 
   // No specific ID → fetch from ALL active playlists and merge
   const activeIds = await getActivePlaylistIds();
-  console.log("[FB-DEBUG] fetchPlaylistVideos: activeIds =", activeIds);
+  console.warn("[FB-DEBUG] fetchPlaylistVideos: activeIds =", activeIds);
   const allVideos: YouTubeVideo[] = [];
 
   for (const id of activeIds) {
     const entry = playlistVideoCache[id];
     // Use cache only if it exists AND is not stale
     if (entry && entry.videos.length > 0 && !isCacheStale(entry.cachedAt)) {
-      console.log("[FB-DEBUG] Using in-memory cache for playlist:", id, "count:", entry.videos.length);
+      console.warn("[FB-DEBUG] Using in-memory cache for playlist:", id, "count:", entry.videos.length);
       allVideos.push(...entry.videos);
     } else {
-      console.log("[FB-DEBUG] Fetching fresh videos for playlist:", id);
+      console.warn("[FB-DEBUG] Fetching fresh videos for playlist:", id);
       const vids = await fetchSinglePlaylistVideos(id);
-      console.log("[FB-DEBUG] Got", vids.length, "videos for playlist:", id);
+      console.warn("[FB-DEBUG] Got", vids.length, "videos for playlist:", id);
       playlistVideoCache[id] = { videos: vids, cachedAt: Date.now() };
       allVideos.push(...vids);
     }
@@ -77,9 +77,9 @@ export async function fetchPlaylistVideos(
 
   // Also include active individual videos
   const activeSingleIds = await getActiveSingleVideoIds();
-  console.log("[FB-DEBUG] Active single video IDs:", activeSingleIds);
+  console.warn("[FB-DEBUG] Active single video IDs:", activeSingleIds);
   const storedVideos = await getStoredSingleVideos();
-  console.log("[FB-DEBUG] Stored single videos count:", storedVideos.length);
+  console.warn("[FB-DEBUG] Stored single videos count:", storedVideos.length);
   for (const vidId of activeSingleIds) {
     const stored = storedVideos.find((v) => v.id === vidId);
     if (stored) {
@@ -108,7 +108,7 @@ export async function fetchPlaylistVideos(
     }
   }
 
-  console.log("[FB-DEBUG] Total videos in pool:", allVideos.length);
+  console.warn("[FB-DEBUG] Total videos in pool:", allVideos.length);
   return allVideos.length > 0
     ? allVideos
     : fetchSinglePlaylistVideos("PL68chWn4OAF_F8msHtkyWcNLXMVAaZSg3");
@@ -126,9 +126,9 @@ export async function getRandomPlaylistVideo(
   playlistId?: string,
   maxDurationSeconds?: number
 ): Promise<YouTubeVideo> {
-  console.log("[FB-DEBUG] getRandomPlaylistVideo called:", { excludeId, playlistId, maxDurationSeconds });
+  console.warn("[FB-DEBUG] getRandomPlaylistVideo called:", { excludeId, playlistId, maxDurationSeconds });
   const videos = await fetchPlaylistVideos(playlistId);
-  console.log("[FB-DEBUG] getRandomPlaylistVideo: fetched", videos.length, "videos");
+  console.warn("[FB-DEBUG] getRandomPlaylistVideo: fetched", videos.length, "videos");
   let filtered = videos;
 
   if (excludeId && videos.length > 1) {

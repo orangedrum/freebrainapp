@@ -48,17 +48,19 @@ export const PlaylistManager: React.FC<PlaylistManagerProps> = ({ isAdmin = fals
   const [isAddingVideo, setIsAddingVideo] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // ─── Defense in depth: non-admins see nothing ───────────────────
-  // The page-level gate in Profile.tsx already hides this component for
-  // non-admins, but we enforce it here too so accidental renders anywhere
-  // else can never expose playlist CRUD to non-admin users.
-  // NOTE: This return is AFTER all hooks so React's rules of hooks are respected.
-  if (!isAdmin) return null;
-
   useEffect(() => {
     refreshPlaylists();
     refreshSingleVideos();
   }, []);
+
+  // ─── Defense in depth: non-admins see nothing ───────────────────
+  // The page-level gate in Profile.tsx already hides this component for
+  // non-admins, but we enforce it here too so accidental renders anywhere
+  // else can never expose playlist CRUD to non-admin users.
+  // NOTE: this return MUST stay below every hook (useEffect above) —
+  // returning before it made the hook count depend on `isAdmin` and
+  // crashed React if the prop flipped without a remount.
+  if (!isAdmin) return null;
 
   const refreshPlaylists = async () => {
     // Show cached instantly, then fetch from Supabase

@@ -174,7 +174,7 @@ export function BrainLoverSupportSection({
           .eq("patient_id", patientId)
       );
 
-      console.log("[FB-DEBUG] BrainLoverSupportSection: caregiver_links for patient", patientId, "→", links, "error:", linksError);
+      console.warn("[FB-DEBUG] BrainLoverSupportSection: caregiver_links for patient", patientId, "→", links, "error:", linksError);
 
       // Filter out self by caregiverId
       const blIds = (links || [])
@@ -203,7 +203,7 @@ export function BrainLoverSupportSection({
             .in("user_id", blIds)
         );
 
-        console.log("[FB-DEBUG] BrainLoverSupportSection: profiles for blIds", blIds, "→", blProfiles, "error:", blProfilesError, "currentUserEmail:", currentUserEmail);
+        console.warn("[FB-DEBUG] BrainLoverSupportSection: profiles for blIds", blIds, "→", blProfiles, "error:", blProfilesError, "currentUserEmail:", currentUserEmail);
 
         // Double-filter: remove any profile whose email matches the current user
         // (handles edge case where caregiver_links has a stale/duplicate row for self)

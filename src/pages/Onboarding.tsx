@@ -99,7 +99,7 @@ export default function Onboarding() {
         if (meta.fb_invite_kind === "parent_invite") {
           setCaregiverType("parent");
         }
-        console.log("[FB-DEBUG] Onboarding: recovered invite context from user_metadata:", meta);
+        console.warn("[FB-DEBUG] Onboarding: recovered invite context from user_metadata:", meta);
       }
 
       // 2. Check localStorage (email-specific key)
@@ -118,7 +118,7 @@ export default function Onboarding() {
             if (ctx.kind === "parent_invite") {
               setCaregiverType("parent");
             }
-            console.log("[FB-DEBUG] Onboarding: recovered invite context from localStorage:", ctx);
+            console.warn("[FB-DEBUG] Onboarding: recovered invite context from localStorage:", ctx);
           } catch (e) { /* ignore */ }
         }
       }
@@ -136,7 +136,7 @@ export default function Onboarding() {
           // the Supabase value wins (it was re-sent after the original BL authenticated).
           const isDevPatient = (id: string | null) => !!id && id.startsWith("dev-patient-");
           if (ctx.patientId && !isDevPatient(ctx.patientId) && isDevPatient(resolvedPatientId)) {
-            console.log("[FB-DEBUG] Onboarding: overriding dev-patient ID with real UUID from Supabase:", ctx.patientId);
+            console.warn("[FB-DEBUG] Onboarding: overriding dev-patient ID with real UUID from Supabase:", ctx.patientId);
             resolvedPatientId = ctx.patientId;
           } else {
             resolvedPatientId = resolvedPatientId || ctx.patientId;
@@ -146,7 +146,7 @@ export default function Onboarding() {
           // Always overwrite avatar + inviterName from Supabase — most reliable source
           resolvedFbAvatar = ctx.patientAvatar || resolvedFbAvatar;
           resolvedInviterName = ctx.inviterName || resolvedInviterName;
-          console.log("[FB-DEBUG] Onboarding: recovered invite context from Supabase:", ctx);
+          console.warn("[FB-DEBUG] Onboarding: recovered invite context from Supabase:", ctx);
         }
       }
 
@@ -161,7 +161,7 @@ export default function Onboarding() {
             if (named?.patientName) {
               resolvedFbName = named.patientName;
               resolvedFbAvatar = resolvedFbAvatar || named.patientAvatar;
-              console.log("[FB-DEBUG] Onboarding: recovered patient name from earlier invite row:", named.patientName);
+              console.warn("[FB-DEBUG] Onboarding: recovered patient name from earlier invite row:", named.patientName);
             }
           } catch (e) {
             console.warn("[FB-DEBUG] Onboarding patient-name fallback failed (non-fatal):", e);
@@ -358,7 +358,7 @@ export default function Onboarding() {
       }
     };
     const pendingData = localStorage.getItem("pendingOnboarding");
-    console.log("[FB-DEBUG] Onboarding resume check:", {
+    console.warn("[FB-DEBUG] Onboarding resume check:", {
       hasSession: !!session?.user,
       userId: session?.user?.id,
       hasPending: !!pendingData,
@@ -396,11 +396,11 @@ export default function Onboarding() {
         }
         const fresh = refreshed.value.data;
         if (!fresh?.user?.email_confirmed_at && !isDevBypassUser(undefined)) {
-          console.log("[FB-DEBUG] Resume waiting on email confirmation; retrying…");
+          console.warn("[FB-DEBUG] Resume waiting on email confirmation; retrying…");
           scheduleRetry();
           return;
         }
-        console.log("[FB-DEBUG] Resuming pending onboarding:", {
+        console.warn("[FB-DEBUG] Resuming pending onboarding:", {
           flowType: data.flowType,
           hasSubAccountName: !!data.subAccountName,
           subAccountName: data.subAccountName,
@@ -411,7 +411,7 @@ export default function Onboarding() {
         // On failure we retry (bounded) instead of hanging.
         if (data.flowType === "freebrainer") {
           const success = await handleComplete(data);
-          console.log("[FB-DEBUG] FreeBrainer resume result:", success);
+          console.warn("[FB-DEBUG] FreeBrainer resume result:", success);
           if (cancelled) return;
           if (success) {
             resumeAttempts.current = 0;
@@ -423,7 +423,7 @@ export default function Onboarding() {
           }
         } else {
           const success = await handleCompleteBrainLover(data);
-          console.log("[FB-DEBUG] BrainLover resume result:", success);
+          console.warn("[FB-DEBUG] BrainLover resume result:", success);
           if (cancelled) return;
           if (success) {
             resumeAttempts.current = 0;
@@ -530,7 +530,7 @@ export default function Onboarding() {
         if (invite.childAvatar) setPhoto(invite.childAvatar);
         setFlowType("freebrainer");
         setStep(12);
-        console.log("[FB-DEBUG] child resume hydrated from invite row:", { sessionEmail, hasName: !!invite.childName });
+        console.warn("[FB-DEBUG] child resume hydrated from invite row:", { sessionEmail, hasName: !!invite.childName });
       } catch (e) {
         console.warn("[FB-DEBUG] child resume hydration failed (non-fatal):", e);
       }

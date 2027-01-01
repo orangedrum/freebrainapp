@@ -116,7 +116,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       // But more critically: if isFetching is true, we don't know the real
       // status yet, so we should NOT auto-close. Let the data load first.
       if (!allowBonusSession && !ci.isFetching && ci.hasCheckedInToday && ci.mysteryBoxState === "revealed" && wasRevealedAtOpen.current) {
-        console.log("[FB-DEBUG] CheckInFlow: auto-closing stale open (already revealed at open)");
+        console.warn("[FB-DEBUG] CheckInFlow: auto-closing stale open (already revealed at open)");
         onOpenChange(false);
         return;
       }

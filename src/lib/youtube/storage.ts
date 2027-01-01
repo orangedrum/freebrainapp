@@ -107,17 +107,17 @@ export async function purgeInvalidPlaylists(): Promise<void> {
     }
 
     if (badIds.length > 0) {
-      console.log("[FB-DEBUG] purgeInvalidPlaylists: deleting", badIds.length, "bad rows:", badIds);
+      console.warn("[FB-DEBUG] purgeInvalidPlaylists: deleting", badIds.length, "bad rows:", badIds);
       const { error: delError } = await (supabase.from("playlists") as any)
         .delete()
         .in("id", badIds);
       if (delError) {
         console.warn("[FB-DEBUG] purgeInvalidPlaylists: delete error:", delError.message);
       } else {
-        console.log("[FB-DEBUG] purgeInvalidPlaylists: purged", badIds.length, "invalid rows OK");
+        console.warn("[FB-DEBUG] purgeInvalidPlaylists: purged", badIds.length, "invalid rows OK");
       }
     } else {
-      console.log("[FB-DEBUG] purgeInvalidPlaylists: no invalid rows found");
+      console.warn("[FB-DEBUG] purgeInvalidPlaylists: no invalid rows found");
     }
   } catch (e) {
     console.warn("[FB-DEBUG] purgeInvalidPlaylists failed", e);
@@ -145,7 +145,7 @@ export async function getStoredPlaylists(): Promise<YouTubePlaylist[]> {
         isCustom: row.created_by !== null,
         isGlobalDefault: row.is_global_default,
       }));
-      console.log("[FB-DEBUG] getStoredPlaylists: Supabase returned", playlists.length, "playlists");
+      console.warn("[FB-DEBUG] getStoredPlaylists: Supabase returned", playlists.length, "playlists");
       return playlists.length > 0 ? playlists : DEFAULT_PLAYLISTS;
     }
   } catch (e) {
@@ -168,18 +168,18 @@ export async function getActivePlaylistIds(): Promise<string[]> {
       .eq("type", "playlist")
       .eq("is_active", true);
 
-    console.log("[FB-DEBUG] getActivePlaylistIds: query all active playlists:", { error, rowCount: data?.length, data });
+    console.warn("[FB-DEBUG] getActivePlaylistIds: query all active playlists:", { error, rowCount: data?.length, data });
 
     if (!error && data && data.length > 0) {
       const ids = data.map((row: any) => row.id);
-      console.log("[FB-DEBUG] Returning all active playlist IDs:", ids);
+      console.warn("[FB-DEBUG] Returning all active playlist IDs:", ids);
       return ids;
     }
   } catch (e) {
     console.warn("[FB-DEBUG] Supabase active playlists fetch failed", e);
   }
 
-  console.log("[FB-DEBUG] Returning DEFAULT_PLAYLIST_ID (last resort):", [DEFAULT_PLAYLIST_ID]);
+  console.warn("[FB-DEBUG] Returning DEFAULT_PLAYLIST_ID (last resort):", [DEFAULT_PLAYLIST_ID]);
   return [DEFAULT_PLAYLIST_ID];
 }
 
@@ -224,7 +224,7 @@ export async function setActivePlaylistIds(ids: string[]): Promise<void> {
         `Run supabase/migrations/07_fix_admin_rls.sql to add the admin role to user_roles.`
       );
     } else {
-      console.log(`[FB-DEBUG] setActivePlaylistIds: activated ${activatedCount}/${ids.length} playlists OK`);
+      console.warn(`[FB-DEBUG] setActivePlaylistIds: activated ${activatedCount}/${ids.length} playlists OK`);
     }
   } catch (e) {
     console.warn("[FB-DEBUG] Failed to persist playlist active state to Supabase", e);
@@ -241,7 +241,7 @@ export async function getGlobalDefaultPlaylistIds(): Promise<string[]> {
       .eq("is_active", true)
       .eq("type", "playlist");
 
-    console.log("[FB-DEBUG] getGlobalDefaultPlaylistIds query:", { error, rowCount: data?.length, data });
+    console.warn("[FB-DEBUG] getGlobalDefaultPlaylistIds query:", { error, rowCount: data?.length, data });
 
     if (!error && data && data.length > 0) {
       const ids = data.map((row: any) => row.id);
@@ -278,14 +278,14 @@ export async function setGlobalDefaultPlaylistIds(ids: string[]): Promise<void> 
     const clearResult = await (supabase.from("playlists") as any)
       .update({ is_global_default: false })
       .neq("id", "___never___");
-    console.log("[FB-DEBUG] setGlobalDefaultPlaylistIds: clear all result:", { error: clearResult.error, status: clearResult.status });
+    console.warn("[FB-DEBUG] setGlobalDefaultPlaylistIds: clear all result:", { error: clearResult.error, status: clearResult.status });
 
     // Set selected as global defaults
     if (ids.length > 0) {
       const setResult = await (supabase.from("playlists") as any)
         .update({ is_global_default: true })
         .in("id", ids);
-      console.log("[FB-DEBUG] setGlobalDefaultPlaylistIds: set selected result:", { ids, error: setResult.error, status: setResult.status });
+      console.warn("[FB-DEBUG] setGlobalDefaultPlaylistIds: set selected result:", { ids, error: setResult.error, status: setResult.status });
     }
   } catch (e) {
     console.warn("[FB-DEBUG] Failed to persist global defaults to Supabase", e);
@@ -359,7 +359,7 @@ export async function addYouTubePlaylist(
     created_by: user?.id || null,
   });
 
-  console.log("[FB-DEBUG] addYouTubePlaylist insert result:", { playlistId, error: error ? { code: error.code, message: error.message } : null });
+  console.warn("[FB-DEBUG] addYouTubePlaylist insert result:", { playlistId, error: error ? { code: error.code, message: error.message } : null });
 
   if (error) {
     console.error("[FB-DEBUG] addYouTubePlaylist FAILED:", error.code, error.message);
@@ -388,7 +388,7 @@ export async function forceSyncAllPlaylistsToSupabase(): Promise<{
   synced: string[];
   failed: { id: string; error: string }[];
 }> {
-  console.log("[FB-DEBUG] forceSync: Supabase is source of truth — no localStorage sync needed. Clearing video cache.");
+  console.warn("[FB-DEBUG] forceSync: Supabase is source of truth — no localStorage sync needed. Clearing video cache.");
   const { clearPlaylistVideoCache } = await import("./selection");
   clearPlaylistVideoCache();
   return { synced: [], failed: [] };
@@ -448,7 +448,7 @@ export async function getActiveSingleVideoIds(): Promise<string[]> {
 
     if (!error && data && data.length > 0) {
       const ids = data.map((row: any) => row.id);
-      console.log("[FB-DEBUG] getActiveSingleVideoIds: returning", ids);
+      console.warn("[FB-DEBUG] getActiveSingleVideoIds: returning", ids);
       return ids;
     }
   } catch (e) {
@@ -479,7 +479,7 @@ export async function toggleActiveSingleVideo(videoId: string): Promise<string[]
         `Run supabase/migrations/07_fix_admin_rls.sql to add the admin role to user_roles.`
       );
     } else {
-      console.log(`[FB-DEBUG] toggleActiveSingleVideo: ${videoId} → is_active=${isActive} OK`);
+      console.warn(`[FB-DEBUG] toggleActiveSingleVideo: ${videoId} → is_active=${isActive} OK`);
     }
   } catch (e) {
     console.warn("[FB-DEBUG] Failed to persist single video toggle to Supabase", e);
@@ -533,7 +533,7 @@ export async function addYouTubeVideo(
     created_by: user?.id || null,
   });
 
-  console.log("[FB-DEBUG] addYouTubeVideo insert result:", { videoId, error: error ? { code: error.code, message: error.message } : null });
+  console.warn("[FB-DEBUG] addYouTubeVideo insert result:", { videoId, error: error ? { code: error.code, message: error.message } : null });
 
   if (error) {
     console.error("[FB-DEBUG] addYouTubeVideo FAILED:", error.code, error.message);

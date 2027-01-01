@@ -212,20 +212,3 @@ export function stateToStep(state: OnboardingState): number {
   };
   return map[state] ?? 1;
 }
-
-/**
- * Maps a step number back to a state for a given role.
- * Used for backward compatibility during migration.
- */
-export function stepToState(
-  step: number,
-  role: OnboardingRole | null,
-  caregiverType: CaregiverType
-): OnboardingState {
-  const states = getStatesForRole(role, caregiverType);
-  // Step 1 is always role_selection
-  if (step === 1) return "role_selection";
-  // For step >= 2, find the corresponding state
-  const idx = Math.min(step - 1, states.length - 1);
-  return states[idx] ?? "role_selection";
-}

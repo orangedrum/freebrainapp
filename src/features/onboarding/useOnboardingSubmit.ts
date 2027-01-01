@@ -404,13 +404,13 @@ export function useOnboardingSubmit({
 
   const handleCompleteBrainLover = useCallback(
     async (overrideData?: any, forcePending = false): Promise<boolean> => {
-      console.log("[FB-DEBUG] handleCompleteBrainLover called:", { overrideData: !!overrideData, forcePending });
+      console.warn("[FB-DEBUG] handleCompleteBrainLover called:", { overrideData: !!overrideData, forcePending });
       setIsProcessing(true);
       const errorLog: string[] = [];
 
        const s = overrideData ? { ...state, ...Object.fromEntries(Object.entries(overrideData).filter(([, v]) => v != null)) } : state;
 
-       console.log("[FB-DEBUG] handleCompleteBrainLover START:", {
+       console.warn("[FB-DEBUG] handleCompleteBrainLover START:", {
          hasSession: !!session?.user,
          userId: session?.user?.id,
          subAccountName: s.subAccountName,
@@ -427,7 +427,7 @@ export function useOnboardingSubmit({
         //    OR when forcePending is set (called from StepMagicLinkAuth
         //    before OTP confirmation).
         if (forcePending || !session?.user || !session.user.email_confirmed_at || (session.user.id === "dev-user-id" && !overrideData)) {
-          console.log("[FB-DEBUG] Saving pendingOnboarding", { forcePending, hasSession: !!session?.user, emailConfirmed: !!session?.user?.email_confirmed_at });
+          console.warn("[FB-DEBUG] Saving pendingOnboarding", { forcePending, hasSession: !!session?.user, emailConfirmed: !!session?.user?.email_confirmed_at });
           localStorage.setItem(
             "pendingOnboarding",
             JSON.stringify({
@@ -541,7 +541,7 @@ export function useOnboardingSubmit({
         let targetPatientId = s.subAccountPatientId || s.foundPatientId || s.patientId || (overrideData ? overrideData.patientId : null);
         let isDevPatientId = !!(targetPatientId && String(targetPatientId).startsWith("dev-patient-"));
 
-        console.log("[FB-DEBUG] Sub-account re-create check:", {
+        console.warn("[FB-DEBUG] Sub-account re-create check:", {
           targetPatientId,
           isDevPatientId,
           subAccountName: s.subAccountName,
@@ -550,7 +550,7 @@ export function useOnboardingSubmit({
 
         if (isDevPatientId && s.subAccountName) {
           // ── Original BrainLover: they created a sub-account in dev-bypass ──
-          console.log("[FB-DEBUG] Inserting managed_freebrainer:", {
+          console.warn("[FB-DEBUG] Inserting managed_freebrainer:", {
             managed_by: session.user.id,
             display_name: s.subAccountName.trim(),
           });
@@ -576,7 +576,7 @@ export function useOnboardingSubmit({
           const oldDevPatientId = targetPatientId;
           targetPatientId = (managed as any).id;
           isDevPatientId = false;
-          console.log("[FB-DEBUG] Re-created sub-account in Supabase:", targetPatientId);
+          console.warn("[FB-DEBUG] Re-created sub-account in Supabase:", targetPatientId);
 
           // ── Migrate pending BrainLover invites from old dev-patient ID to new real UUID ──
           try {
@@ -586,7 +586,7 @@ export function useOnboardingSubmit({
               const inviteList: string[] = JSON.parse(rawInvites);
               localStorage.setItem(`fb_bl_invites_${targetPatientId}`, JSON.stringify(inviteList));
               localStorage.removeItem(oldInviteKey);
-              console.log("[FB-DEBUG] Migrated pending invites from", oldDevPatientId, "to", targetPatientId, ":", inviteList);
+              console.warn("[FB-DEBUG] Migrated pending invites from", oldDevPatientId, "to", targetPatientId, ":", inviteList);
 
               for (const email of inviteList) {
                 const emailKey = `fb_invite_${email.toLowerCase()}`;
@@ -603,7 +603,7 @@ export function useOnboardingSubmit({
             }
             try {
               localStorage.setItem(`fb_patient_id_map_${oldDevPatientId}`, targetPatientId);
-              console.log("[FB-DEBUG] Stored patient ID mapping:", oldDevPatientId, "→", targetPatientId);
+              console.warn("[FB-DEBUG] Stored patient ID mapping:", oldDevPatientId, "→", targetPatientId);
             } catch (e) { /* ignore */ }
           } catch (e) {
             console.warn("[FB-DEBUG] Invite migration error (non-fatal):", e);
@@ -619,7 +619,7 @@ export function useOnboardingSubmit({
           //    present on the invitee's browser, but check anyway)
           const mappedId = localStorage.getItem(`fb_patient_id_map_${targetPatientId}`);
           if (mappedId) {
-            console.log("[FB-DEBUG] Resolved dev-patient ID via localStorage mapping:", targetPatientId, "→", mappedId);
+            console.warn("[FB-DEBUG] Resolved dev-patient ID via localStorage mapping:", targetPatientId, "→", mappedId);
             targetPatientId = mappedId;
             isDevPatientId = false;
           }
@@ -630,7 +630,7 @@ export function useOnboardingSubmit({
               const { fetchInviteContextByEmail } = await import("@/lib/brainloverInvites");
               const ctx = await fetchInviteContextByEmail(session.user.email);
               if (ctx?.patientId && !ctx.patientId.startsWith("dev-patient-")) {
-                console.log("[FB-DEBUG] Resolved dev-patient ID via Supabase invites table:", targetPatientId, "→", ctx.patientId);
+                console.warn("[FB-DEBUG] Resolved dev-patient ID via Supabase invites table:", targetPatientId, "→", ctx.patientId);
                 targetPatientId = ctx.patientId;
                 isDevPatientId = false;
               }
@@ -650,7 +650,7 @@ export function useOnboardingSubmit({
         // Skip if targetPatientId is still a dev-patient ID (couldn't resolve) —
         // inserting it would crash with "invalid input syntax for type uuid".
         if (targetPatientId && !isDevPatientId) {
-          console.log("[FB-DEBUG] Creating caregiver_link for patient:", targetPatientId);
+          console.warn("[FB-DEBUG] Creating caregiver_link for patient:", targetPatientId);
           const { data: linkExists } = await (supabase.from("caregiver_links") as any)
             .select("id").eq("patient_id", targetPatientId).eq("caregiver_id", session.user.id).maybeSingle();
           if (!linkExists) {
@@ -676,7 +676,7 @@ export function useOnboardingSubmit({
                 throw new Error(`Failed to link FreeBrainer: ${msg}`);
               }
             } else {
-              console.log("[FB-DEBUG] Created caregiver_link for patient:", targetPatientId);
+              console.warn("[FB-DEBUG] Created caregiver_link for patient:", targetPatientId);
             }
           } else {
             // Update management_mode if link already exists
@@ -684,7 +684,7 @@ export function useOnboardingSubmit({
               .update({ management_mode: s.managementMode || "manage" })
               .eq("patient_id", targetPatientId)
               .eq("caregiver_id", session.user.id);
-            console.log("[FB-DEBUG] Updated existing caregiver_link management_mode");
+            console.warn("[FB-DEBUG] Updated existing caregiver_link management_mode");
           }
 
           // ── Ensure BrainLover and FreeBrainer are on the same team ──
@@ -692,7 +692,7 @@ export function useOnboardingSubmit({
           try {
             const { ensureSameTeam } = await import("@/features/shared/useSubAccountCreate");
             await ensureSameTeam(session.user.id, targetPatientId);
-            console.log("[FB-DEBUG] ensureSameTeam completed");
+            console.warn("[FB-DEBUG] ensureSameTeam completed");
           } catch (e) {
             console.warn("[FB-DEBUG] Team sync error (non-fatal):", e);
           }
@@ -745,7 +745,7 @@ export function useOnboardingSubmit({
                   if (mfb?.avatar_url) resolvedAvatar = mfb.avatar_url;
                 } catch (e) { /* non-fatal */ }
               }
-              console.log("[FB-DEBUG] Re-sending BrainLover invites with real patient UUID:", targetPatientId, "invites:", inviteList, "patientName:", s.subAccountName, "avatar:", !!resolvedAvatar);
+              console.warn("[FB-DEBUG] Re-sending BrainLover invites with real patient UUID:", targetPatientId, "invites:", inviteList, "patientName:", s.subAccountName, "avatar:", !!resolvedAvatar);
               for (const email of inviteList) {
                 await sendBrainLoverInvite(email, {
                   patientId: targetPatientId,
@@ -757,7 +757,7 @@ export function useOnboardingSubmit({
                   createdAt: Date.now(),
                 });
               }
-              console.log("[FB-DEBUG] Re-sent all BrainLover invites with real UUID");
+              console.warn("[FB-DEBUG] Re-sent all BrainLover invites with real UUID");
             }
           } catch (e) {
             console.warn("[FB-DEBUG] Re-send invites error (non-fatal):", e);
@@ -786,7 +786,7 @@ export function useOnboardingSubmit({
         // team sync. If any of those threw, we never reach this line, so the
         // profile stays onboarding_completed=false and the route guard will
         // send the user back to onboarding to retry.
-        console.log("[FB-DEBUG] handleCompleteBrainLover: flipping onboarding_completed to true");
+        console.warn("[FB-DEBUG] handleCompleteBrainLover: flipping onboarding_completed to true");
         const { error: flipErr } = await (supabase.from("profiles") as any)
           .update({ onboarding_completed: true })
           .eq("user_id", session.user.id);

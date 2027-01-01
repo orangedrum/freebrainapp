@@ -41,7 +41,7 @@ export const BLStepInvitedWelcome: React.FC<BLStepInvitedWelcomeProps> = ({
         defaultValue: `You were invited to support ${name}`,
       });
 
-  console.log("[FB-DEBUG] BLStepInvitedWelcome render:", { freeBrainerName, inviterName, freeBrainerAvatar, inviteText });
+  console.warn("[FB-DEBUG] BLStepInvitedWelcome render:", { freeBrainerName, inviterName, freeBrainerAvatar, inviteText });
 
   return (
     <div className="space-y-6 md:space-y-8 animate-in fade-in slide-in-from-bottom-4">

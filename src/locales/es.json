@@ -198,7 +198,6 @@
   },
   "nav": {
     "dashboard": "Panel",
-    "support": "Soporte",
     "community": "Comunidad",
     "profile": "Yo",
     "love": "Amor",
@@ -209,15 +208,12 @@
     "roleTesting": "Prueba de roles"
   },
   "auth": {
-    "title": "Bienvenido a FreeBrain",
-    "subtitle": "Terapia de movimiento a demanda para tu cerebro",
     "emailLabel": "Dirección de correo electrónico",
     "emailPlaceholder": "nombre@ejemplo.com",
     "sendMagicLink": "Enviar enlace mágico",
     "sending": "Enviando...",
     "checkEmail": "¡Revisa tu correo!",
     "magicLinkSent": "Hemos enviado un enlace de inicio de sesión seguro a tu correo electrónico.",
-    "backToLogin": "Volver al inicio de sesión",
     "welcome": "Bienvenido a FreeBrain",
     "description": "Ingresa tu correo electrónico para recibir un enlace mágico. ¡No necesitas contraseña!",
     "tryAnother": "Probar otro correo",
@@ -233,7 +229,6 @@
     "alreadyHaveAccount": "Ya tengo una cuenta",
     "back": "Atrás",
     "continue": "Continuar",
-    "next": "Siguiente",
     "doLater": "Lo haré después",
     "skip": "Omitir por ahora",
     "symptomsTitle": "¿En qué parámetros de bienestar te estás enfocando hoy?",
@@ -241,6 +236,7 @@
     "generalWellness": "Metas de Bienestar General",
     "biometricMetrics": "Métricas Biométricas de Wearable (Requiere Dispositivo)",
     "disclaimer": "FreeBrain rastrea la consistencia de bienestar y hábitos para apoyo personal. No es una herramienta de diagnóstico médico.",
+    "uploadFailed": "Error al subir",
     "symptomsPlaceholder": "Describe cómo se siente tu movimiento o presiona el micrófono para voz a texto...",
     "step1": {
       "title": "Yo soy...",
@@ -258,25 +254,17 @@
       "title": "¿Qué te trae a FreeBrain?",
       "label": "Mi(s) Condición(es)",
       "search": "Buscar o escribir una nueva condición...",
-      "add": "Añadir \"{{condition}}\"",
-      "searchPlaceholder": "Buscar condiciones...",
-      "mobilityLabel": "¿Cómo te sientes de movilidad hoy?"
+      "add": "Añadir \"{{condition}}\""
     },
     "step3": {
       "title": "¿Cómo se siente tu movilidad últimamente?",
       "restricted": "Muy Restringida",
-      "mobile": "Muy Móvil",
-      "placeholder": "Describe cómo te sientes o usa el micrófono...",
-      "processing": "Analizando síntomas...",
-      "confirmTitle": "¿Entendimos bien?",
-      "confirmDesc": "Añade o elimina síntomas a continuación.",
-      "tryAgain": "Intentar de nuevo"
+      "mobile": "Muy Móvil"
     },
     "step4": {
       "title": "¿Con qué síntomas luchas más hoy?",
       "placeholder": "Ej., rigidez en las piernas, niebla mental, fatiga...",
-      "analyzing": "Analizando...",
-      "question": "En una semana típica, ¿cuántos días realizas movimiento intencional beneficioso para el cerebro?"
+      "analyzing": "Analizando..."
     },
     "step5": {
       "title": "¿Lo hicimos bien?",
@@ -284,10 +272,7 @@
       "weTrack": "Rastrearemos esto por ti:",
       "addAnother": "Añadir otro síntoma...",
       "looksGood": "Se Ve Bien",
-      "tryAgain": "Intentar de nuevo",
-      "photoTitle": "Añade una foto de perfil",
-      "photoDesc": "¡Deja que otros FreeBrainers conozcan tu cara!",
-      "locationPlaceholder": "Busca tu ciudad..."
+      "tryAgain": "Intentar de nuevo"
     },
     "step6": {
       "title": "¿Te gustaría recibir apoyo?",
@@ -295,34 +280,24 @@
       "inviteDesc": "Un cuidador, amigo o familiar puede seguir tu progreso y animarte.",
       "emailLabel": "Su Correo Electrónico",
       "emailPlaceholder": "brainlover@ejemplo.com",
-      "sendInvite": "Enviar Invitación",
-      "teamCodePlaceholder": "Ingresa código de equipo",
-      "openTeams": "Equipos Abiertos",
-      "commonConditions": "Condiciones comunes:"
+      "sendInvite": "Enviar Invitación"
     },
     "step7": {
       "title": "En una semana típica, ¿cuántos días realizas movimiento intencional beneficioso para el cerebro?",
-      "days": "días",
-      "desc": "Conecta tu dispositivo para check-ins automáticos.",
-      "apple": "Apple Health",
-      "google": "Google Fit",
-      "other": "Otro Dispositivo"
+      "days": "días"
     },
     "step8": {
       "title": "Deja que otros FreeBrainers conozcan tu cara",
       "addPhoto": "Añadir Foto",
       "locationLabel": "¿Dónde te encuentras?",
-      "locationPlaceholder": "Ciudad, Estado o País...",
-      "subtitle": "Inspira el compromiso con otros FreeBrainers permitiendo esta función.",
-      "desc": "¿Podemos compartir automáticamente tu racha de check-ins y tu historia de diagnóstico en el Muro de FreeBrain para inspirar a otros? Puedes cambiar esto en cualquier momento."
+      "locationPlaceholder": "Ciudad, Estado o País..."
     },
     "step9": {
       "title": "Encuentra a tu gente",
       "teamCode": "¿Tienes un Código de Equipo?",
       "codePlaceholder": "Ingresa el código...",
       "openTeam": "O únete a un Equipo Abierto",
-      "joinContinue": "Unirse y Continuar",
-      "storyPlaceholder": "Comparte un poco sobre tu viaje hasta ahora..."
+      "joinContinue": "Unirse y Continuar"
     },
     "step10": {
       "title": "Conecta tu dispositivo inteligente",
@@ -651,10 +626,6 @@
     "legendSymptom": "Gravedad de Síntomas (1-10)",
     "insightNote": "Observa cómo las barras de movimiento más altas (morado) se correlacionan consistentemente con líneas de síntomas más bajas (dorado)."
   },
-  "leaderboard": {
-    "noOneYet": "¡El podio está vacío!",
-    "beTheFirst": "Cada movimiento cuenta. Sé el primero en reclamar tu lugar en el escenario global."
-  },
   "community": {
     "wallTitle": "El Mural",
     "wallSubtitle": "Ánimo, logros y novedades de otros FreeBrainers y BrainLovers.",
@@ -810,7 +781,6 @@
     "minimizeVideo": "Minimizar",
     "playingInFullScreen": "Reproduciendo en pantalla completa",
     "rotateToggle": "Rotar",
-    "toggleOrientation": "Rotar",
     "keepMovingTitle": "¿Quieres seguir moviéndote?",
     "keepMovingDesc": "Ya hiciste check-in hoy — ¡pero siempre puedes hacer otra sesión para puntos extra!",
     "keepMovingCta": "¡Moverse de nuevo!",

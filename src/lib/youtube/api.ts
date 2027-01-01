@@ -1,7 +1,14 @@
 // ─── YouTube Data API calls (fetch, parse, filter) ────────────
 import { YouTubeVideo, YouTubeSingleVideo } from "./types";
 
-export const API_KEY = "AIzaSyBGYin_i78FDpjNvLHOkn9P5UtG95je2og";
+// YouTube Data API key. This is a browser app, so the key necessarily ships
+// in the public bundle — that is expected and safe ONLY because the key is
+// restricted in Google Cloud Console: HTTP referrers limited to FreeBrain's
+// own domains, API limited to YouTube Data API v3. Anyone who copies the key
+// can only spend it from those domains. To rotate: create a new restricted
+// key in Google Cloud Console, replace the string below, push, verify the
+// playlists load, then delete the old key in Google Cloud.
+export const API_KEY = "AIzaSyAzcKTRGBpEzPRwjj3GH9z33E1bE8-3k8I";
 
 /**
  * Detect vertical video orientation from YouTube thumbnail metadata.

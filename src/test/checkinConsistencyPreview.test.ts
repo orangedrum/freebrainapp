@@ -199,6 +199,21 @@ describe("preview check-in consistency (managed_checkins ⇄ daily_checkins)", (
     expect(await ensureManagedCheckin(params)).toBe(false);
     expect(managedFor("dev-mfb-beta", localDate(0))).toHaveLength(1);
 
+    // Re-record with a different status refreshes the existing managed row
+    // (S3): the two tables must not disagree on moved vs rest_day.
+    expect(
+      await ensureManagedCheckin({
+        ...params,
+        checkinStatus: "rest_day",
+        movementType: "Rest Day",
+      })
+    ).toBe(false);
+    const refreshed = managedFor("dev-mfb-beta", localDate(0));
+    expect(refreshed).toHaveLength(1);
+    expect(refreshed[0].checkin_status).toBe("rest_day");
+    expect(refreshed[0].movement_type).toBe("Rest Day");
+    expect(refreshed[0].points_earned).toBe(10);
+
     // A linked (non-hosted) resident has no managed row — skipped, and
     // nothing is inserted for them.
     const before = (readTable("managed_checkins") as Row[]).length;

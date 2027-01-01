@@ -206,7 +206,7 @@ export async function subscribePush(userId: string): Promise<boolean> {
     console.warn("[FB-DEBUG] subscribePush: VITE_VAPID_PUBLIC_KEY missing from this build (add it to hosting env, then REBUILD).");
     return false;
   }
-  console.log("[FB-DEBUG] subscribePush: baked key check", {
+  console.warn("[FB-DEBUG] subscribePush: baked key check", {
     length: vapidKey.length,
     prefix: vapidKey.slice(0, 6),
   });

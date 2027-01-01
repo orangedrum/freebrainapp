@@ -341,7 +341,7 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
 
         // ── Testing mode (admin with real session): skip Supabase, simulate locally ──
         if (isTestingBypass) {
-          console.log("[FB-DEBUG] Testing mode — skipping Supabase check-in insert (mock user)");
+          console.warn("[FB-DEBUG] Testing mode — skipping Supabase check-in insert (mock user)");
           // ── Write to the correct localStorage key ──
           // For override (BrainLover proxy), write to the patient-specific key
           // so useBrainLoverData.loadPatientCheckIn picks it up.
@@ -372,6 +372,16 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
           if (isDevBypassMode()) {
             // A `daily_checkins` row so table readers (Overview after a
             // reload, streak/ratio stats) agree with the localStorage flag.
+            const tier1MovementType =
+              checkinStatus === "moved"
+                ? videoChoice === "followed"
+                  ? "Guided Video"
+                  : videoChoice === "own"
+                    ? "Own Movement"
+                    : "Mixed"
+                : checkinStatus === "rest_day"
+                  ? "Rest Day"
+                  : "Flare-Up";
             await supabase
               .from("daily_checkins")
               .upsert(
@@ -381,21 +391,37 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
                   moved: checkinStatus === "moved",
                   checkin_status: checkinStatus,
                   duration_minutes: checkinStatus === "moved" ? selectedMinutes ?? 0 : 0,
-                  movement_type:
-                    checkinStatus === "moved"
-                      ? videoChoice === "followed"
-                        ? "Guided Video"
-                        : videoChoice === "own"
-                          ? "Own Movement"
-                          : "Mixed"
-                      : checkinStatus === "rest_day"
-                        ? "Rest Day"
-                        : "Flare-Up",
+                  movement_type: tier1MovementType,
                   notes: notes || "",
                   points_earned: earned,
                 },
                 { onConflict: "user_id,checkin_date" }
               );
+
+            // Pro mirror — SAME as the production path below (AGENTS.md §1
+            // one code path): the landing badge reads managed_checkins, so
+            // a preview flow check-in must land there too, or validating
+            // the flow in preview teaches a divergence production fixed.
+            // Fire-and-forget: best-effort cosmetic mirror, never blocks.
+            if (overrideUserId) {
+              ensureManagedCheckin({
+                residentId: effectiveUserId,
+                checkinDate: todayLocal,
+                checkinStatus: checkinStatus || "moved",
+                checkedBy: user?.id || effectiveUserId,
+                movementType: tier1MovementType,
+              })
+                .then((managedInserted) => {
+                  if (managedInserted && user?.id) {
+                    addFreeBrainPoints(user.id, POINTS_PER_CHECKIN).catch((e) =>
+                      console.warn("[FB-DEBUG] Staff credit after preview flow mirror failed:", e)
+                    );
+                  }
+                })
+                .catch((e) =>
+                  console.warn("[FB-DEBUG] Preview flow managed mirror failed:", e)
+                );
+            }
           }
 
           if (earned > 0 && effectiveUserId) {
@@ -515,19 +541,25 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
         // rows); a NEW row credits the recorder exactly once per
         // resident-day, matching recordCheckIn's credit — the landing's
         // later re-record finds the row and never double-credits.
+        // Deliberately NOT awaited: the mirror is best-effort cosmetics
+        // (3 round-trips) and must never delay the Wall post or the
+        // mystery-box celebration on a slow network.
         if (overrideUserId) {
-          const managedInserted = await ensureManagedCheckin({
+          ensureManagedCheckin({
             residentId: writeUserId,
             checkinDate: today,
             checkinStatus: checkinStatus || "moved",
             checkedBy: user?.id || writeUserId,
             movementType: checkinData.movement_type,
-          });
-          if (managedInserted && user?.id) {
-            addFreeBrainPoints(user.id, POINTS_PER_CHECKIN).catch((e) =>
-              console.warn("[FB-DEBUG] Staff credit after flow mirror failed:", e)
-            );
-          }
+          })
+            .then((managedInserted) => {
+              if (managedInserted && user?.id) {
+                addFreeBrainPoints(user.id, POINTS_PER_CHECKIN).catch((e) =>
+                  console.warn("[FB-DEBUG] Staff credit after flow mirror failed:", e)
+                );
+              }
+            })
+            .catch((e) => console.warn("[FB-DEBUG] Flow managed mirror failed:", e));
         }
 
         // ── Also write the notes/activity to activity_log ──

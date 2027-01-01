@@ -2,11 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { addFreeBrainPoints } from "@/lib/scoreManager";
-import { POINTS_PER_CHECKIN } from "@/lib/checkinMirror";
+import { POINTS_PER_CHECKIN, writeManagedCheckinOnce } from "@/lib/checkinMirror";
 import { buildStaffLeaderboard, type StaffLeaderboardEntry } from "./staffLeaderboard";
-
-/** Re-exported so same-feature callers keep one import site. */
-export { POINTS_PER_CHECKIN };
 
 /** One org-scoped managed check-in row, flattened for reads. */
 export interface OrgCheckin {
@@ -129,43 +126,31 @@ export function useOrgCheckins(orgId: string | null) {
    *
    * Step 2.8: the FIRST record of a resident-day credits the recorder's own
    * FreeBrain score (`profiles.total_score` via `addFreeBrainPoints`) —
-   * that is what lifts their org team on the team leaderboards. Re-records
-   * are upserts on the same UNIQUE(resident, date) row, so they never
-   * double-credit, and the resident is never credited (hosted residents
-   * have no account). On a failed pre-check we skip the credit rather than
-   * risk double-counting — the check-in itself still records.
+   * that is what lifts their org team on the team leaderboards. The write
+   * goes through `writeManagedCheckinOnce` (src/lib/checkinMirror.ts),
+   * shared with the full-flow mirror: credit fires ONLY when this call's
+   * INSERT lands the row, so a concurrent flow+landing race can never
+   * double-credit (the loser gets 23505 → "exists"). Re-records refresh
+   * the same UNIQUE(resident, date) row and never credit, and the
+   * resident is never credited (hosted residents have no account). On a
+   * failed pre-check the row still records (fallback upsert) but the
+   * credit is withheld rather than risk double-counting.
    */
   const recordCheckIn = useCallback(
     async (residentId: string): Promise<boolean> => {
       if (!orgId || !user) return false;
 
       const today = localToday();
-      let wasNew = false;
-      const { data: existing, error: existingError } = await supabase
-        .from("managed_checkins")
-        .select("id")
-        .eq("managed_freebrainer_id", residentId)
-        .eq("checkin_date", today)
-        .maybeSingle();
-      if (existingError) {
-        console.warn("[FB-DEBUG] recordCheckIn pre-check failed:", existingError.message);
-      } else {
-        wasNew = !existing;
-      }
-
-      const { error } = await supabase.from("managed_checkins").upsert(
-        {
-          managed_freebrainer_id: residentId,
-          org_id: orgId,
-          checked_by: user.id,
-          checkin_date: today,
-          checkin_status: "moved",
-          points_earned: POINTS_PER_CHECKIN,
-        },
-        { onConflict: "managed_freebrainer_id,checkin_date" }
-      );
-      if (error) {
-        console.warn("[FB-DEBUG] recordCheckIn failed:", error.message);
+      const outcome = await writeManagedCheckinOnce({
+        managed_freebrainer_id: residentId,
+        org_id: orgId,
+        checked_by: user.id,
+        checkin_date: today,
+        checkin_status: "moved",
+        points_earned: POINTS_PER_CHECKIN,
+      });
+      if (outcome === "failed") {
+        console.warn("[FB-DEBUG] recordCheckIn failed: managed write did not complete");
         return false;
       }
 
@@ -217,7 +202,7 @@ export function useOrgCheckins(orgId: string | null) {
         );
       }
 
-      if (wasNew) {
+      if (outcome === "inserted") {
         const credited = await addFreeBrainPoints(user.id, POINTS_PER_CHECKIN);
         if (credited === null) {
           console.warn("[FB-DEBUG] proxy points not credited for", user.id);
