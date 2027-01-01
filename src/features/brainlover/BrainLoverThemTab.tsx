@@ -152,6 +152,7 @@ export const BrainLoverThemTab: React.FC<BrainLoverThemTabProps> = ({
         />
 
         <WellnessParamsSelector
+          userId={selectedPatientId || undefined}
           selectedParams={fbProfile.symptoms}
           onParamsChange={(params) => setFbProfile((prev) => ({ ...prev, symptoms: params }))}
         />

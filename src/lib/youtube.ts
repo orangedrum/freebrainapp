@@ -56,7 +56,6 @@ export {
   likeVideo,
   unlikeVideo,
   isVideoLiked,
-  purgeInvalidPlaylists,
 } from "./youtube/storage";
 
 // Selection

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Zap, Watch, Lock, Shield, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ConnectDeviceModal } from "@/components/profile/ConnectDeviceModal";
+import { setWellnessParams } from "@/lib/symptomStorage";
 
 // ── Same constants as onboarding StepSymptoms ──
 const GENERAL_WELLNESS_PARAMS = [
@@ -36,26 +37,38 @@ const WEARABLE_PARAMS = [
 interface WellnessParamsSelectorProps {
   selectedParams: string[];
   onParamsChange: (params: string[]) => void;
+  /**
+   * When given, every toggle persists IMMEDIATELY to Tier-1 storage
+   * (plan 3.1 follow-up): settings must reflect in the check-in flow and
+   * charts without depending on the page's Save Changes button — toggles
+   * that were staged-only silently vanished when users navigated away.
+   */
+  userId?: string;
 }
 
-export function WellnessParamsSelector({ selectedParams, onParamsChange }: WellnessParamsSelectorProps) {
+export function WellnessParamsSelector({ selectedParams, onParamsChange, userId }: WellnessParamsSelectorProps) {
   const { t } = useTranslation();
   const [showDeselectWarning, setShowDeselectWarning] = useState<string | null>(null);
   const [selectedWearableParam, setSelectedWearableParam] = useState<string | null>(null);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
+
+  const emitParamsChange = (next: string[]) => {
+    onParamsChange(next);
+    if (userId) setWellnessParams(userId, next);
+  };
 
   const toggleParam = (param: string) => {
     if (selectedParams.includes(param)) {
       // Show warning before deselecting
       setShowDeselectWarning(param);
     } else {
-      onParamsChange([...selectedParams, param]);
+      emitParamsChange([...selectedParams, param]);
     }
   };
 
   const confirmDeselect = () => {
     if (showDeselectWarning) {
-      onParamsChange(selectedParams.filter((p) => p !== showDeselectWarning));
+      emitParamsChange(selectedParams.filter((p) => p !== showDeselectWarning));
     }
     setShowDeselectWarning(null);
   };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Heart, Cast } from "lucide-react";
@@ -37,6 +37,20 @@ export const CheckInVideoStep: React.FC<CheckInVideoStepProps> = ({
     }
   }, [suggestedVideo?.id]);
 
+  // Auto-advance when the video truly ends (plan 3.1) — the manual
+  // "Finished Moving" button stays for early stops. One guard covers both
+  // paths so a tap + end-race can never advance (or log activities) twice.
+  // Reset per video so swapping re-arms the guard.
+  const hasFinishedRef = useRef(false);
+  useEffect(() => {
+    hasFinishedRef.current = false;
+  }, [suggestedVideo?.id]);
+  const handleFinish = () => {
+    if (hasFinishedRef.current) return;
+    hasFinishedRef.current = true;
+    onFinish();
+  };
+
   const handleToggleLike = () => {
     if (!suggestedVideo?.id) return;
     if (isLiked) {
@@ -56,6 +70,7 @@ export const CheckInVideoStep: React.FC<CheckInVideoStepProps> = ({
         isVertical={suggestedVideo?.isVertical}
         onError={() => onSwapVideo()}
         onWatched={() => {}}
+        onEnded={handleFinish}
         showLike
         isLiked={isLiked}
         onToggleLike={handleToggleLike}
@@ -97,7 +112,7 @@ export const CheckInVideoStep: React.FC<CheckInVideoStepProps> = ({
         <Button
           size="lg"
           className="h-14 min-w-[280px] text-base font-bold"
-          onClick={onFinish}
+          onClick={handleFinish}
         >
           {t(`checkin.${pfx}finishedFreeing`, "Finished Moving")}
         </Button>

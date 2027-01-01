@@ -68,6 +68,27 @@ export function FaceAwakeMouth(): ReactElement {
   );
 }
 
+/**
+ * Mood mouth (symptom slider face, plan 3.1) — one quadratic arc whose
+ * control point travels from a frown (value 0, control −8) through flat
+ * (value 5, control 0) to the awake smile (value 10, control +8, matching
+ * FaceAwakeMouth exactly at the top). Canvas coords mirror the designer
+ * contract (mouth spans x54→74 at y74).
+ */
+export function FaceMoodMouth({ value }: { value: number }): ReactElement {
+  const clamped = Math.max(0, Math.min(10, value));
+  const control = -8 + clamped * 1.6;
+  return (
+    <path
+      d={`M54 74 q10 ${control.toFixed(1)} 20 0`}
+      stroke="hsl(var(--foreground))"
+      strokeWidth="3"
+      strokeLinecap="round"
+      fill="none"
+    />
+  );
+}
+
 /** Closed-eye curves (sleeping) — face-sleep-eyes.svg */
 export function FaceSleepEyes(): ReactElement {
   return (

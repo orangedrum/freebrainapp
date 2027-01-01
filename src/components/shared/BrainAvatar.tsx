@@ -4,6 +4,7 @@ import {
   BrainBase,
   FaceAwakeEyes,
   FaceAwakeMouth,
+  FaceMoodMouth,
   FaceSleepEyes,
   FaceSleepMouth,
   FaceSleepZzz,
@@ -15,6 +16,12 @@ export type BrainAvatarState = "awake" | "sleeping";
 interface BrainAvatarProps {
   /** Awake = open eyes + smile; sleeping = closed eyes + o mouth + Zzz. */
   state: BrainAvatarState;
+  /**
+   * Optional mood 0–10 (symptom slider face, plan 3.1): awake only — the
+   * mouth morphs frown (0) → flat (5) → smile (10). Omit for the standard
+   * awake smile.
+   */
+  mood?: number;
   /** Accessory ids ("glasses-round", "crown", …) — composed as overlay layers. */
   accessories?: string[];
   /** Rendered width/height in px (square canvas). */
@@ -35,6 +42,7 @@ interface BrainAvatarProps {
  */
 export function BrainAvatar({
   state,
+  mood,
   accessories = [],
   size = 64,
   className = "",
@@ -60,7 +68,7 @@ export function BrainAvatar({
         {isAwake ? (
           <>
             <FaceAwakeEyes />
-            <FaceAwakeMouth />
+            {mood !== undefined ? <FaceMoodMouth value={mood} /> : <FaceAwakeMouth />}
           </>
         ) : (
           <>

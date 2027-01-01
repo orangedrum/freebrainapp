@@ -61,6 +61,7 @@ export interface YouTubePlayerCallbacks {
   onReady?: () => void;
   onError?: (errorCode: number) => void;
   onWatched?: () => void; // called when user has watched enough (e.g., played to end or >30s)
+  onEnded?: () => void; // called ONLY when playback truly reaches the end (plan 3.1 auto-advance)
   onStateChange?: (isPlaying: boolean) => void; // called when play/pause state changes
 }
 
@@ -125,6 +126,7 @@ export class YouTubePlayerWrapper {
           // YT.PlayerState.ENDED = 0
           if (e.data === 0) {
             this.fireWatched();
+            this.callbacks.onEnded?.();
             this.callbacks.onStateChange?.(false);
           }
           // YT.PlayerState.PLAYING = 1

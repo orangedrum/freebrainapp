@@ -1,7 +1,11 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { CheckInMovementChoice } from "./CheckInMovementChoice";
+import { CheckInCelebrationStep } from "./CheckInCelebrationStep";
 import { MysteryBoxReward } from "./MysteryBoxReward";
 import { CheckInTimeStep } from "./CheckInTimeStep";
 import { CheckInVideoStep } from "./CheckInVideoStep";
@@ -89,9 +93,13 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
 }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const ci = checkInData;
 
   const [checkinStep, setCheckinStep] = useState(0);
+  // True only when the reward screen came from a submit in THIS sitting
+  // (plan 3.1 tap-to-spin). Reset on every open.
+  const [freshSubmit, setFreshSubmit] = useState(false);
 
   // Was the mystery box ALREADY revealed when this open started? Only then
   // may the sheet auto-close (stale open for an already-checked-in user).
@@ -103,34 +111,80 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
   // When the sheet opens, jump to step 1 (movement choice).
   // When it closes, reset to step 0 so next open starts fresh.
   // Also flag the PWA update hook so it defers any pending reload.
+  //
+  // Opening/closing logic runs ONLY on the isOpen transition (prevIsOpen
+  // guard): this effect also lists data deps (isFetching etc.), and
+  // re-running setCheckinStep(1) on every data change while open caused
+  // the "flash of step 1" before the spinner on submit (plan 3.1).
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
+      wasOpenRef.current = true;
       wasRevealedAtOpen.current = ci.mysteryBoxState === "revealed";
+      setFreshSubmit(false);
       // If the user has ALREADY checked in today, force-close immediately
       // UNLESS this is a bonus session (Keep Moving card).
       // Only close when the mystery box is fully revealed — NOT during
       // the spinning animation (checkinStatus "moved" is set before spin).
-      // IMPORTANT: Wait for isFetching to be false — otherwise the initial
-      // render has hasCheckedInToday=false (default) and the modal would
-      // open briefly, then close once data loads revealing a real check-in.
-      // But more critically: if isFetching is true, we don't know the real
-      // status yet, so we should NOT auto-close. Let the data load first.
-      if (!allowBonusSession && !ci.isFetching && ci.hasCheckedInToday && ci.mysteryBoxState === "revealed" && wasRevealedAtOpen.current) {
+      if (!allowBonusSession && !ci.isTestingBypass && !ci.isFetching && ci.hasCheckedInToday && ci.mysteryBoxState === "revealed" && wasRevealedAtOpen.current) {
         console.warn("[FB-DEBUG] CheckInFlow: auto-closing stale open (already revealed at open)");
         onOpenChange(false);
         return;
       }
-      // For bonus sessions, reset the mystery box so the flow starts fresh
-      if (allowBonusSession) {
+      // Bonus sessions start fresh; testing/preview mode does too, so the
+      // platform admin can run the full flow repeatedly (plan 3.1).
+      if (allowBonusSession || ci.isTestingBypass) {
         ci.setMysteryBoxState("hidden");
         ci.setPointsEarned(0);
       }
+      // Settings may have changed since this hook instance last loaded
+      // (wellness params now save instantly on toggle — plan 3.1 follow-up).
+      ci.refreshWellnessParams?.();
       setCheckinStep(1);
-    } else {
+    } else if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
       setCheckinStep(0);
       setCheckInProgressGlobal(false);
     }
   }, [isOpen, ci.isFetching, ci.hasCheckedInToday, ci.mysteryBoxState]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Stale-open auto-close once data finishes loading while open (the
+  // opening transition above may have run before the fetch settled).
+  useEffect(() => {
+    if (
+      isOpen &&
+      !allowBonusSession &&
+      !ci.isTestingBypass &&
+      !ci.isFetching &&
+      ci.hasCheckedInToday &&
+      ci.mysteryBoxState !== "hidden" &&
+      wasRevealedAtOpen.current
+    ) {
+      console.warn("[FB-DEBUG] CheckInFlow: auto-closing stale open (already revealed at open)");
+      onOpenChange(false);
+    }
+  }, [isOpen, allowBonusSession, ci.isTestingBypass, ci.isFetching, ci.hasCheckedInToday, ci.mysteryBoxState, onOpenChange]);
+
+  // Direction-aware step transitions (plan 3.1): forward steps enter from
+  // the right, back steps from the left. Numeric step values already
+  // encode flow order (1 < 1.5 < 2 < 2.5 < 2.75 < 3 < 4).
+  const prevStepRef = useRef(0);
+  const [direction, setDirection] = useState(1);
+  useEffect(() => {
+    if (checkinStep !== prevStepRef.current) {
+      setDirection(checkinStep > prevStepRef.current ? 1 : -1);
+      prevStepRef.current = checkinStep;
+    }
+  }, [checkinStep]);
+
+  const reduceMotion = useReducedMotion();
+  const stepVariants = {
+    enter: (dir: number) =>
+      reduceMotion ? { opacity: 0, x: 0 } : { opacity: 0, x: dir * 48 },
+    center: { opacity: 1, x: 0 },
+    exit: (dir: number) =>
+      reduceMotion ? { opacity: 0, x: 0 } : { opacity: 0, x: dir * -48 },
+  };
 
   // Block PWA updates only during video playback (step 2) — the one step
   // where a reload would actually interrupt the user's activity.
@@ -187,7 +241,10 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const result = await ci.submitCheckIn(hasMultiplier);
-    if (result && onComplete) onComplete(result);
+    if (result) {
+      setFreshSubmit(true);
+      if (onComplete) onComplete(result);
+    }
   };
 
   const pfx = perspective === "proxy" ? "proxy." : "";
@@ -196,7 +253,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
     if (checkinStep === 1.5) return t(`checkin.${pfx}stepTime`, "How much time do you have?");
     if (checkinStep === 2) return t(`checkin.${pfx}stepMovement`, "Free Your Brain");
     if (checkinStep === 2.5) return t(`checkin.${pfx}logActivityTitle`, "Log an Activity");
-    if (checkinStep === 3) return t(`checkin.${pfx}stepTrackSymptoms`, "Track Your Symptoms");
+    if (checkinStep === 3) return t(`checkin.${pfx}stepTrackSymptoms`, "How are you feeling today?");
     if (checkinStep === 4) return t(`checkin.${pfx}stepReviewNotes`, "Review & Notes");
     return "";
   };
@@ -214,14 +271,36 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
         }}
     >
       <SheetContent
-        side="bottom"
-        className="h-[95vh] sm:h-[90vh] overflow-y-auto rounded-t-2xl px-4 sm:px-6"
+        side="right"
+        className="h-full w-full sm:max-w-none overflow-y-auto p-0 [&>button:last-child]:hidden"
       >
+        {/* Big close ✕ top-left (plan 3.1) — hidden during video playback
+            and the reward screens, where accidental exits are blocked.
+            The primitive's own close button is hidden via the class above. */}
+        {ci.mysteryBoxState === "hidden" && checkinStep !== 2 && (
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label={t("common.close", "Close")}
+            className="absolute left-4 top-4 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground shadow-sm transition-transform active:scale-95"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        )}
+        <div className="px-4 sm:px-6">
         {ci.mysteryBoxState === "hidden" ? (
           <>
-            <SheetHeader className="pb-6 pt-2">
+            <SheetHeader className="pb-6 pt-2 px-12">
               <SheetTitle className="text-2xl text-center">
-                {stepTitle()}
+                <motion.span
+                  key={checkinStep}
+                  initial={{ opacity: reduceMotion ? 1 : 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="block"
+                >
+                  {stepTitle()}
+                </motion.span>
               </SheetTitle>
               {checkinStep === 1 && (
                 <SheetDescription className="text-center text-base mt-2">
@@ -231,6 +310,16 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
             </SheetHeader>
 
             <div className="pb-8">
+              <AnimatePresence mode="wait" custom={direction} initial={false}>
+                <motion.div
+                  key={checkinStep}
+                  custom={direction}
+                  variants={stepVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                >
               {/* Step 1: Movement choice */}
               {checkinStep === 1 && (
                 <CheckInMovementChoice
@@ -274,7 +363,8 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                     // Write to activity_log so it appears in the timeline
                     logActivityToTable(videoTitle, ci, user);
                     window.dispatchEvent(new CustomEvent("fb-activity-logged", { detail: { text: videoTitle } }));
-                    setCheckinStep(3);
+                    // Move path: mid-flow celebration before symptoms (plan 3.1 Frame 5)
+                    setCheckinStep(2.75);
                   }}
                   onAbort={() => {
                     ci.setVideoChoice(null);
@@ -302,9 +392,18 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                     logActivityToTable(activityText, ci, user);
                     // Dispatch event so timeline/log updates live
                     window.dispatchEvent(new CustomEvent("fb-activity-logged", { detail: { text: activityText } }));
-                    setCheckinStep(3);
+                    // Move path (own movement): mid-flow celebration (plan 3.1)
+                    setCheckinStep(2.75);
                   }}
                   onBack={() => setCheckinStep(ci.videoChoice === "own" ? 1.5 : 2)}
+                  perspective={perspective}
+                />
+              )}
+
+              {/* Step 2.75: Mid-flow celebration (Move path only, plan 3.1 Frame 5) */}
+              {checkinStep === 2.75 && (
+                <CheckInCelebrationStep
+                  onContinue={() => setCheckinStep(3)}
                   perspective={perspective}
                 />
               )}
@@ -317,7 +416,11 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                   setSymptomLevels={ci.setSymptomLevels}
                   checkinStatus={ci.checkinStatus}
                   deviceTrackedSymptoms={ci.deviceMetrics || []}
-                  onBack={() => setCheckinStep(ci.videoChoice === "own" ? 2.5 : ci.checkinStatus === "moved" ? 2 : 1)}
+                  onCustomizeSymptoms={() => {
+                    onOpenChange(false);
+                    navigate("/profile#wellness-parameters");
+                  }}
+                  onBack={() => setCheckinStep(ci.videoChoice === "own" ? 2.5 : ci.checkinStatus === "moved" ? 2.75 : 1)}
                   onContinue={() => setCheckinStep(4)}
                 />
               )}
@@ -327,6 +430,11 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 <CheckInReviewStep
                   checkinStatus={ci.checkinStatus}
                   videoChoice={ci.videoChoice}
+                  videoTitle={ci.suggestedVideo?.title ?? null}
+                  userId={(ci as any)._overrideUserId || user?.id}
+                  currentMovementMinutes={
+                    ci.selectedMinutes ?? (ci.checkinStatus === "moved" ? 20 : 0)
+                  }
                   userSymptoms={ci.userSymptoms}
                   symptomLevels={ci.symptomLevels}
                   isLoading={ci.isLoading}
@@ -335,6 +443,8 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                   perspective={perspective}
                 />
               )}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </>
         ) : (
@@ -347,8 +457,11 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
             perspective={perspective}
             previousScore={ci.prevScore ?? null}
             scoreUserId={(ci as any)._overrideUserId || user?.id}
+            freshSubmit={freshSubmit}
+            onStartSpin={() => ci.setMysteryBoxState("revealed")}
           />
         )}
+        </div>
       </SheetContent>
     </Sheet>
   );

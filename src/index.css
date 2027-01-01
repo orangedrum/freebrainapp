@@ -151,8 +151,28 @@ All colors MUST be HSL.
   will-change: transform;
 }
 
+/* ── Gift shake (plan 3.1 follow-up): the un-tapped present rattles for a
+   beat every cycle, like it's trying to open itself. Still the rest of
+   the time — clearly waiting to be tapped, not already spinning. ── */
+@keyframes fb-gift-shake {
+  0%, 55%, 100% { transform: rotate(0deg) scale(1); }
+  60% { transform: rotate(-6deg) scale(1.05); }
+  65% { transform: rotate(5deg) scale(1.05); }
+  70% { transform: rotate(-4deg) scale(1.03); }
+  75% { transform: rotate(3deg) scale(1.02); }
+  80% { transform: rotate(0deg) scale(1); }
+}
+
+.fb-gift-shake {
+  animation: fb-gift-shake 1.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fb-float {
+    animation: none;
+  }
+  .fb-gift-shake {
     animation: none;
   }
 }

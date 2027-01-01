@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,19 @@ import { BrainLoverProfileTabs } from "@/features/brainlover/BrainLoverProfileTa
 export default function Profile() {
   const { user, userRole, signOut } = useAuth();
   const { t } = useTranslation();
+  const location = useLocation();
+
+  // Deep-link from the check-in symptom step ("settings" → Wellness
+  // Parameters): scroll the Tracking section into view on arrival.
+  useEffect(() => {
+    if (location.hash !== "#wellness-parameters") return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById("wellness-parameters")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
 
   const {
     isLoading,
@@ -104,11 +119,15 @@ export default function Profile() {
           onConnectedChange={(connected) => setProfile((prev) => ({ ...prev, wearable_connected: connected }))}
         />
 
-        {/* Wellness Parameters — pills, no write-in */}
-        <WellnessParamsSelector
-          selectedParams={profile.symptoms}
-          onParamsChange={(params) => setProfile((prev) => ({ ...prev, symptoms: params }))}
-        />
+        {/* Wellness Parameters — pills, no write-in (deep-link anchor from
+            the check-in symptom step's "settings" link) */}
+        <div id="wellness-parameters" className="scroll-mt-24">
+          <WellnessParamsSelector
+            userId={user?.id}
+            selectedParams={profile.symptoms}
+            onParamsChange={(params) => setProfile((prev) => ({ ...prev, symptoms: params }))}
+          />
+        </div>
       </div>
 
       {/* ── Section 3: Preferences & Privacy ── */}

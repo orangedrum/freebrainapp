@@ -73,57 +73,6 @@ export function extractVideoId(input: string): string | null {
   return null;
 }
 
-// ─── Self-healing: purge polluted data from Supabase ───────────
-/**
- * Deletes any playlist row with an invalid ID from Supabase.
- * YouTube playlist IDs always start with "PL". Video IDs are 11 chars.
- * Anything starting with "PLACEHOLDER_" is garbage from the old
- * localStorage merge bug. This runs on every app load so the DB
- * self-heals without requiring manual SQL runs.
- */
-export async function purgeInvalidPlaylists(): Promise<void> {
-  try {
-    const { data, error } = await (supabase.from("playlists") as any)
-      .select("id, type")
-      .order("created_at");
-
-    if (error || !data) return;
-
-    const badIds: string[] = [];
-    for (const row of data) {
-      const id: string = row.id;
-      // PLACEHOLDER entries from the old localStorage merge bug
-      if (id.startsWith("PLACEHOLDER_")) {
-        badIds.push(id);
-      }
-      // Playlists must start with "PL" (YouTube convention)
-      if (row.type === "playlist" && !id.startsWith("PL")) {
-        badIds.push(id);
-      }
-      // Video IDs must be exactly 11 chars
-      if (row.type === "video" && id.length !== 11) {
-        badIds.push(id);
-      }
-    }
-
-    if (badIds.length > 0) {
-      console.warn("[FB-DEBUG] purgeInvalidPlaylists: deleting", badIds.length, "bad rows:", badIds);
-      const { error: delError } = await (supabase.from("playlists") as any)
-        .delete()
-        .in("id", badIds);
-      if (delError) {
-        console.warn("[FB-DEBUG] purgeInvalidPlaylists: delete error:", delError.message);
-      } else {
-        console.warn("[FB-DEBUG] purgeInvalidPlaylists: purged", badIds.length, "invalid rows OK");
-      }
-    } else {
-      console.warn("[FB-DEBUG] purgeInvalidPlaylists: no invalid rows found");
-    }
-  } catch (e) {
-    console.warn("[FB-DEBUG] purgeInvalidPlaylists failed", e);
-  }
-}
-
 // ─── Playlists: Supabase ONLY ──────────────────────────────────
 
 /**
@@ -146,10 +95,18 @@ export async function getStoredPlaylists(): Promise<YouTubePlaylist[]> {
         isGlobalDefault: row.is_global_default,
       }));
       console.warn("[FB-DEBUG] getStoredPlaylists: Supabase returned", playlists.length, "playlists");
+      if (playlists.length === 0) {
+        // LOUD fallback (AGENTS.md §15): an empty result here is how a
+        // permissions/mock-mode problem masqueraded as "library lost".
+        // Never fall back silently — the verdict names the probable causes.
+        console.error(
+          "[FB-DEBUG] ⚠️ getStoredPlaylists: Supabase returned 0 playlists — falling back to DEFAULT_PLAYLISTS. Causes: dev-bypass mock client (empty mock table), RLS blocking this user, or genuinely empty table. Check the playlists table in the Supabase dashboard before assuming data loss."
+        );
+      }
       return playlists.length > 0 ? playlists : DEFAULT_PLAYLISTS;
     }
   } catch (e) {
-    console.warn("Supabase playlists fetch failed", e);
+    console.error("[FB-DEBUG] ⚠️ getStoredPlaylists failed — falling back to DEFAULT_PLAYLISTS:", e);
   }
   return DEFAULT_PLAYLISTS;
 }
@@ -179,7 +136,7 @@ export async function getActivePlaylistIds(): Promise<string[]> {
     console.warn("[FB-DEBUG] Supabase active playlists fetch failed", e);
   }
 
-  console.warn("[FB-DEBUG] Returning DEFAULT_PLAYLIST_ID (last resort):", [DEFAULT_PLAYLIST_ID]);
+  console.error("[FB-DEBUG] ⚠️ Returning DEFAULT_PLAYLIST_ID (last resort):", [DEFAULT_PLAYLIST_ID]);
   return [DEFAULT_PLAYLIST_ID];
 }
 

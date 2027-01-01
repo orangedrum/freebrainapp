@@ -46,21 +46,14 @@ export interface CheckInState {
   userTeam: any;
   smartwatchDetected: boolean;
   pointsEarned: number;
-  mysteryBoxState: "hidden" | "spinning" | "revealed";
+  mysteryBoxState: "hidden" | "ready" | "revealed";
   today: string;
 }
 
 // ── Default wellness parameters (Tier 1: localStorage only) ──
 // These are general wellness goals, NOT clinical symptoms.
 // Used as fallback when no params are saved in localStorage.
-const DEFAULT_WELLNESS_PARAMS = [
-  "general wellness",
-  "movement ease",
-  "flexibility",
-  "energy level",
-  "balance",
-  "focus & clarity",
-];
+const DEFAULT_WELLNESS_PARAMS = ["general wellness"];
 
 export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?: string }) {
   const { t } = useTranslation();
@@ -121,7 +114,7 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
   const [symptomLevels, setSymptomLevels] = useState<Record<string, number>>({});
   const [userTeam, setUserTeam] = useState<any>(null);
 
-  const [mysteryBoxState, setMysteryBoxState] = useState<"hidden" | "spinning" | "revealed">("hidden");
+  const [mysteryBoxState, setMysteryBoxState] = useState<"hidden" | "ready" | "revealed">("hidden");
   // Score BEFORE the latest submit — drives the celebratory before→after
   // count-up. Captured pre-write; null when unknown (e.g. revealed from a
   // loaded row, where the fallback derives it as total − earned).
@@ -459,11 +452,12 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
           setHasCheckedInToday(true);
           if (earned > 0) {
             setPointsEarned(earned);
-            setMysteryBoxState("spinning");
-            setTimeout(() => setMysteryBoxState("revealed"), 2000);
+            // Tap-to-spin (plan 3.1): land on the ready prompt; the user
+            // taps the gift to start the spin (MysteryBoxReward).
+            setMysteryBoxState("ready");
           } else {
             toast({ title: t("checkin.savedTitle", "Check-in saved!"), description: t("checkin.savedDesc", "Recorded successfully.") });
-            setMysteryBoxState("revealed");
+            setMysteryBoxState("ready");
           }
           return { status: checkinStatus, pointsEarned: earned, notes, symptomLevels };
         }
@@ -617,11 +611,11 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
           }).catch((e) => console.warn("[FB-DEBUG] postToWall check-in failed:", e));
 
           setPointsEarned(earned);
-          setMysteryBoxState("spinning");
-          setTimeout(() => setMysteryBoxState("revealed"), 2000);
+          // Tap-to-spin (plan 3.1): see the bypass branch above.
+          setMysteryBoxState("ready");
         } else {
           toast({ title: t("checkin.savedTitle", "Check-in saved!"), description: t("checkin.savedDesc", "Recorded successfully.") });
-          setMysteryBoxState("revealed");
+          setMysteryBoxState("ready");
         }
 
         return { status: checkinStatus, pointsEarned: earned, notes, symptomLevels };
@@ -669,6 +663,26 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
     }
   }, [effectiveUserId, today, t, toast, isTestingBypass]);
 
+  /**
+   * Re-read wellness params from Tier-1 storage (plan 3.1 follow-up).
+   * Called when the flow opens so settings changes made moments ago are
+   * reflected immediately, even on a long-lived hook instance. Existing
+   * slider values carry over by param name; new params start at 0,
+   * removed params drop out.
+   */
+  const refreshWellnessParams = useCallback(() => {
+    const params = getWellnessParams(effectiveUserId);
+    const effectiveParams = params.length > 0 ? params : DEFAULT_WELLNESS_PARAMS;
+    setUserSymptoms(effectiveParams);
+    setSymptomLevels((prev) => {
+      const next: Record<string, number> = {};
+      effectiveParams.forEach((s) => {
+        next[s] = prev[s] ?? 0;
+      });
+      return next;
+    });
+  }, [effectiveUserId]);
+
   return {
     isLoading, setIsLoading,
     isFetching,
@@ -679,12 +693,15 @@ export function useCheckInData(opts?: { overrideUserId?: string; overrideEmail?:
     notes, setNotes,
     hasCheckedInToday, setHasCheckedInToday,
     streak, stats, pastJournals,
-    userSymptoms, symptomLevels, setSymptomLevels,
+    userSymptoms, symptomLevels, setSymptomLevels, refreshWellnessParams,
     userTeam, setUserTeam,
     smartwatchDetected, setSmartwatchDetected,
     deviceMetrics,
     pointsEarned, setPointsEarned,
     mysteryBoxState, setMysteryBoxState,
+    // Testing/preview mode: CheckInFlow resets the box on open so the
+    // platform admin can run the full flow repeatedly (plan 3.1).
+    isTestingBypass,
     prevScore,
     today,
     submitCheckIn,

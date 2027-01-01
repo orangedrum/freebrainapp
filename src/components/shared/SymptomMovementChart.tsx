@@ -27,16 +27,34 @@ interface ChartDataPoint {
   type?: string;
 }
 
+/** Today's pending check-in, overlaid by the Review & Compare view. */
+export interface CurrentCheckinPoint {
+  date: string;
+  displayDate: string;
+  movementMinutes: number;
+  symptomSeverity: number;
+}
+
 interface SymptomMovementChartProps {
   userId?: string;
   title?: string;
   description?: string;
+  /** Review & Compare mode (plan 3.1 follow-up): last 3 actual check-in
+   *  days + `currentPoint` (today, pre-submit), instead of the 30-day grid. */
+  recentOnly?: boolean;
+  currentPoint?: CurrentCheckinPoint;
+  /** Chart plot height (Tailwind class). Default h-64; Review passes a
+   *  shorter mobile height so the split screen fits without scrolling. */
+  heightClass?: string;
 }
 
 export function SymptomMovementChart({
   userId: customUserId,
   title,
   description,
+  recentOnly = false,
+  currentPoint,
+  heightClass = "h-64",
 }: SymptomMovementChartProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -60,6 +78,28 @@ export function SymptomMovementChart({
       generateMock30Days();
     }
   }, [targetUserId]);
+
+  /**
+   * Review & Compare view: the last 3 ACTUAL check-in days (movement or
+   * symptom record present) plus today's pending point, date-ordered.
+   * Without actualDates (mock path) every generated day counts as actual.
+   */
+  const applyRecentView = (
+    points: ChartDataPoint[],
+    actualDates?: Set<string>
+  ): ChartDataPoint[] => {
+    if (!recentOnly) return points;
+    const actual = actualDates
+      ? points.filter((p) => actualDates.has(p.date))
+      : points;
+    const lastThree = actual
+      .slice(-3)
+      .filter((p) => !currentPoint || p.date !== currentPoint.date);
+    const merged: ChartDataPoint[] = currentPoint
+      ? [...lastThree, { ...currentPoint, type: "Current" }]
+      : lastThree;
+    return merged.sort((a, b) => a.date.localeCompare(b.date));
+  };
 
   const generateMock30Days = () => {
     const mockPoints: ChartDataPoint[] = [];
@@ -85,7 +125,7 @@ export function SymptomMovementChart({
       });
     }
 
-    setData(mockPoints);
+    setData(applyRecentView(mockPoints));
     calculateCorrelation(mockPoints);
     setIsLoading(false);
   };
@@ -176,7 +216,12 @@ export function SymptomMovementChart({
           });
         }
 
-        setData(fullPoints);
+        setData(
+          applyRecentView(
+            fullPoints,
+            new Set([...movementMap.keys(), ...symptomMap.keys()])
+          )
+        );
         calculateCorrelation(fullPoints);
       } else if (symptomEntries.length > 0) {
         // Have localStorage symptoms but no Supabase check-ins yet
@@ -194,7 +239,7 @@ export function SymptomMovementChart({
             symptomSeverity: symptomMap.get(dateStr) ?? 6,
           });
         }
-        setData(fullPoints);
+        setData(applyRecentView(fullPoints, new Set(symptomMap.keys())));
         calculateCorrelation(fullPoints);
       } else {
         generateMock30Days();
@@ -232,7 +277,7 @@ export function SymptomMovementChart({
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground">{resolvedDescription}</CardDescription>
           </div>
-          {correlation !== null && correlation > 0 && (
+          {correlation !== null && correlation > 0 && !recentOnly && (
             <Badge variant="secondary" className="w-fit bg-success/15 text-success font-bold border-success/30 text-xs px-3 py-1 gap-1.5">
               <TrendingDown className="h-4 w-4" />
               {t("chart.avgSymptomsActive", { percent: correlation, defaultValue: `-${correlation}% Avg Symptoms on Active Days` })}
@@ -243,18 +288,18 @@ export function SymptomMovementChart({
 
       <CardContent className="space-y-4">
         {isLoading ? (
-          <div className="h-64 flex items-center justify-center text-xs text-muted-foreground">
+          <div className={`${heightClass} flex items-center justify-center text-xs text-muted-foreground`}>
             {t("chart.loading", "Loading movement correlation data...")}
           </div>
         ) : (
-          <div className="h-64 w-full pt-2">
+          <div className={`${heightClass} w-full pt-2`}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
                 <XAxis
                   dataKey="displayDate"
                   tick={{ fontSize: 10, fill: "currentColor", opacity: 0.6 }}
-                  interval={4}
+                  interval={recentOnly ? 0 : 4}
                 />
                 <YAxis
                   yAxisId="left"

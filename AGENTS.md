@@ -454,3 +454,19 @@ This applies to:
 6. **`user_roles` is multi-row.** Unique on `(user_id, role)`, not `user_id`. Reads must select an array — never `.maybeSingle()`. `upsertUserRole()` in `src/lib/userRole.ts` is the only writer.
 7. **`user_roles.role` is a PostgreSQL enum (`user_role`), not text.** Adding a role value needs `ALTER TYPE public.user_role ADD VALUE` **run as its own query** first — Postgres refuses to add and use a value in the same transaction, and the SQL Editor runs a whole script as one transaction. To match an enum column against a label that is not in the enum, compare `role::text = '...'`, never `role IN ('...')` (that casts and fails with `22P02`).
 8. **Two admin checks exist on purpose.** `isAdmin` (email) gates the pages; `user_roles.role = 'admin'` authorizes RLS and the `admin-stats` Edge Function. The fork is accepted — see ROLES.md §6. Do not collapse one into the other without re-opening that decision.
+
+---
+
+## 15. Credential & Data-Loss Guardrails (Added 2027-01-01)
+
+> **Incident:** a routine "hygiene" recommendation rotated the YouTube API key. The key change itself deleted nothing (playlists live in Supabase; the key only reads YouTube metadata), but the library UI silently fell back to the single default playlist — indistinguishable from catastrophic data loss — and the owner reasonably concluded the library was destroyed. Rules below exist so the next incident is (a) prevented, (b) diagnosable in one console paste, and (c) never mistaken for data loss.
+
+### Rules
+
+1. **Prove necessity before touching credentials.** Prefer restricting a key in place over rotating it. Rotation requires an owner-approved blast-radius list — every surface consuming the credential (dev ports, preview URLs, production, Edge Functions) — verification in **each** surface, and the old credential stays valid until every surface passes. Never retire the old credential on a curl test alone.
+2. **"Data gone" is a read-path symptom until proven otherwise.** First diagnostic is always the source-of-truth row count (Supabase dashboard), then read-path context: dev-bypass mock client, RLS identity, in-memory cache, fallback defaults. Rebuild-from-scratch is the last resort and requires owner approval.
+3. **Fallbacks must be loud.** Any fallback to default/seed data when a query returns empty or errors must `console.error` a verdict naming the probable causes (mock mode? RLS? empty table?). Silent fallbacks convert read failures into apparent data loss (the `getStoredPlaylists` incident pattern).
+4. **No auto-delete on load paths without sign-off.** Self-healing purges that delete rows on app load require owner approval, a dry-run count in the logs before any delete, and a documented recovery path. Dead destructive code is deleted, not left armed (the never-called `purgeInvalidPlaylists` — which would have wiped UU/LL/FL playlist IDs — was removed 2027-01-01).
+5. **Mock parity for catalogs.** The dev-bypass mock returns empty for unseeded tables. Any surface fed by mock-backed catalog data (playlists, videos) must either be seeded by the mock seeders or verdict-log its emptiness, so preview never masquerades as production data loss.
+6. **External-integration changes get a written checklist.** Keys, quotas, referrer/API restrictions, connection strings: commit/PR must list affected surfaces, verification per surface (in the actual app contexts users run, not just curl), and rollback steps (restore prior value).
+7. **Repair before rebuild.** Exhaust read-only avenues first: database rows, provider-side objects (YouTube playlists live on Google's side and survive any app-side reference loss), backups, git history. Recreating data from scratch is the final option, never the first.

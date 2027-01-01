@@ -12,6 +12,7 @@ interface VideoPlayerProps {
   isVertical?: boolean;
   onError?: () => void;
   onWatched?: () => void;
+  onEnded?: () => void;
   onStateChange?: (isPlaying: boolean) => void;
   showLike?: boolean;
   isLiked?: boolean;
@@ -65,6 +66,7 @@ interface YouTubeVideoProps {
   isVertical?: boolean;
   onError?: () => void;
   onWatched?: () => void;
+  onEnded?: () => void;
   onStateChange?: (isPlaying: boolean) => void;
   showLike?: boolean;
   isLiked?: boolean;
@@ -81,6 +83,7 @@ function YouTubeVideo({
   isVertical = false,
   onError,
   onWatched,
+  onEnded,
   onStateChange,
   showLike = false,
   isLiked = false,
@@ -92,12 +95,12 @@ function YouTubeVideo({
 }: YouTubeVideoProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YouTubePlayerWrapper | null>(null);
-  const callbacksRef = useRef({ onError, onWatched, onStateChange });
+  const callbacksRef = useRef({ onError, onWatched, onEnded, onStateChange });
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isImmersive, setIsImmersive] = useState(false);
 
-  callbacksRef.current = { onError, onWatched, onStateChange };
+  callbacksRef.current = { onError, onWatched, onEnded, onStateChange };
 
   useEffect(() => {
     if (!videoId || !containerRef.current) return;
@@ -106,6 +109,7 @@ function YouTubeVideo({
       onReady: () => setIsReady(true),
       onError: () => callbacksRef.current.onError?.(),
       onWatched: () => callbacksRef.current.onWatched?.(),
+      onEnded: () => callbacksRef.current.onEnded?.(),
       onStateChange: (playing) => {
         setIsPlaying(playing);
         callbacksRef.current.onStateChange?.(playing);
@@ -208,6 +212,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
         isVertical={props.isVertical}
         onError={props.onError}
         onWatched={props.onWatched}
+        onEnded={props.onEnded}
         onStateChange={props.onStateChange}
         showLike={props.showLike}
         isLiked={props.isLiked}

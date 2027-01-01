@@ -12,6 +12,8 @@ interface ScoreCountUpProps {
   to: number;
   /** Animation length in ms. Defaults to 1500. */
   durationMs?: number;
+  /** Fired once when the count reaches `to` (e.g. to trigger confetti). */
+  onComplete?: () => void;
   className?: string;
 }
 
@@ -19,14 +21,22 @@ export const ScoreCountUp: React.FC<ScoreCountUpProps> = ({
   from,
   to,
   durationMs = 1500,
+  onComplete,
   className,
 }) => {
   const [display, setDisplay] = useState(from);
   const rafRef = useRef<number>(0);
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     setDisplay(from);
-    if (from === to) return;
+    if (from === to) {
+      onCompleteRef.current?.();
+      return;
+    }
     const start = performance.now();
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / durationMs);
@@ -35,6 +45,8 @@ export const ScoreCountUp: React.FC<ScoreCountUpProps> = ({
       setDisplay(Math.round(from + (to - from) * eased));
       if (progress < 1) {
         rafRef.current = requestAnimationFrame(tick);
+      } else {
+        onCompleteRef.current?.();
       }
     };
     rafRef.current = requestAnimationFrame(tick);
