@@ -5,6 +5,7 @@ import { BrainFactLoader } from "@/components/shared/BrainFactLoader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminStats } from "@/features/admin/useAdminStats";
 import { AdminStatsSection } from "@/features/admin/AdminStatsSection";
+import { AdminBillingSection } from "@/features/admin/AdminBillingSection";
 import { AdminUsersSection } from "@/features/admin/AdminUsersSection";
 import { PlaylistManager } from "@/components/profile/PlaylistManager";
 
@@ -62,6 +63,7 @@ export default function AdminDashboard() {
       {stats && (
         <>
           <AdminStatsSection stats={stats} />
+          <AdminBillingSection stats={stats} />
           <AdminUsersSection stats={stats} onFacilityProvisioned={refetch} />
         </>
       )}

@@ -34,6 +34,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const OrgCreation = lazy(() =>
   import("./features/pro/org/OrgCreation").then((m) => ({ default: m.OrgCreation }))
 );
+const ReferralClaim = lazy(() => import("./pages/ReferralClaim"));
 const ProJoin = lazy(() =>
   import("./pages/ProJoin").then((m) => ({ default: m.ProJoin }))
 );
@@ -73,6 +74,9 @@ const App = () => (
           <Routes>
             {/* Bare routes — no DashboardLayout chrome */}
             <Route path="/auth" element={<Auth />} />
+            {/* Referral claim landing (Phase 4) — PUBLIC by design: referred
+                directors arrive signed-out with ?ref=CODE. */}
+            <Route path="/referral-claim" element={<ReferralClaim />} />
             <Route
               path="/onboarding"
               element={

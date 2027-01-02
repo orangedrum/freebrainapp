@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { upsertUserRole } from "@/lib/userRole";
 import { useCurrentOrg } from "@/features/pro/org/useCurrentOrg";
+import { captureReferralFromUrl } from "@/lib/referralCapture";
 import { OrgCelebration } from "@/features/pro/onboarding/OrgCelebration";
 import { motion } from "motion/react";
 
@@ -57,6 +58,13 @@ export function OrgCreation() {
     },
     []
   );
+
+  // Referral capture (Phase 4): a magic-link landing carries ?ref= in the
+  // URL when the claim happened on another device/browser — persist it so
+  // checkout attribution (pendingReferral) survives either way.
+  useEffect(() => {
+    captureReferralFromUrl();
+  }, []);
 
   const trimmedName = facilityName.trim();
   const canSubmit = !!user && !!trimmedName && !isSubmitting && !isResolvingOrg;

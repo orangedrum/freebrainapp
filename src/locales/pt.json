@@ -1648,7 +1648,17 @@
     "usersTitle": "Utilizadores",
     "searchUsers": "Pesquisar por e-mail…",
     "noSearchResults": "Nenhum utilizador corresponde à sua pesquisa.",
-    "colActions": "Ações"
+    "colActions": "Ações",
+    "billingTitle": "Cobrança e indicações",
+    "billingSubsTitle": "Assinaturas de organizações",
+    "billingInvoicesTitle": "Faturas recentes",
+    "billingReferralsTitle": "Indicações",
+    "colPeriodEnd": "renova em",
+    "codesCount": "Códigos de afiliado",
+    "attributionsCount": "Atribuições",
+    "noSubscriptions": "Nenhuma assinatura ainda.",
+    "noInvoices": "Nenhuma fatura ainda.",
+    "referralsNote": "O script de rastreamento captura indicações no cadastro; a atribuição automática de créditos chega com o webhook do PromoteKit Pro."
   },
   "brainAvatar": {
     "awake": "Avatar de cérebro acordado",
@@ -1867,5 +1877,35 @@
     "inviteSent": "Um e-mail de acesso foi enviado para o novo endereço.",
     "inviteFailed": "Guardado, mas não foi possível enviar o e-mail de acesso.",
     "invalidEmail": "Introduza um e-mail válido."
+  },
+  "referralClaim": {
+    "title": "Você foi indicado para o FreeBrain Pro",
+    "intro": "Insira seu e-mail de trabalho para configurar a conta da sua instituição. Sua indicação será aplicada automaticamente.",
+    "emailLabel": "E-mail de trabalho",
+    "cta": "Enviar link mágico",
+    "sentTitle": "Verifique seu e-mail",
+    "sentDesc": "Enviamos um link mágico para você concluir a configuração da sua instituição.",
+    "alreadyMember": "Você já faz parte de uma organização FreeBrain Pro, por isso esta indicação não pode ser aplicada."
+  },
+  "billing": {
+    "title": "Assinatura FreeBrain Pro",
+    "subtitle": "Preço por pessoa para sua instituição. Pacotes maiores custam menos por pessoa.",
+    "starterName": "Starter",
+    "starterDesc": "Para instituições menores começando.",
+    "growthName": "Growth",
+    "growthDesc": "Nossa melhor oferta para equipes de cuidado em crescimento.",
+    "scaleName": "Scale",
+    "scaleDesc": "Para grandes organizações residenciais.",
+    "perMonth": "/mês",
+    "seatsIncluded": "{{count}} pessoas incluídas",
+    "packsLabel": "Pacotes de pessoas",
+    "totalSeats": "{{count}} pessoas no total",
+    "subscribeCta": "Assinar",
+    "manageCta": "Gerenciar cobrança",
+    "activeDesc": "Sua assinatura está ativa. Gerencie seu plano, método de pagamento e faturas no Stripe.",
+    "successNotice": "Bem-vindo a bordo — sua assinatura está sendo ativada.",
+    "errorTitle": "Não foi possível iniciar o checkout",
+    "errorGeneric": "Tente novamente em instantes.",
+    "loading": "Verificando sua assinatura…"
   }
 }

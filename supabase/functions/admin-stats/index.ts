@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
 
     const today = new Date().toISOString().slice(0, 10); // UTC date; ±1 day edge for Lisbon nights is acceptable for admin stats
 
-    const [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, allUsers] =
+    const [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, allUsers, orgSubsDetailed, recentInvoices, affiliateCodes, attributions] =
       await Promise.all([
         settle<RoleRow[]>("user_roles", supabase.from("user_roles").select("user_id, role")),
         settle<{ id: string; name: string; subscription_status: string; created_at: string }[]>(
@@ -119,9 +119,20 @@ Deno.serve(async (req: Request) => {
           "auth users",
           fetchAllAuthUsers(supabase)
         ),
+        settle<{ org_id: string; status: string; price_id: string | null; current_period_end: string | null; stripe_customer_id: string | null }[]>(
+          "org subscriptions",
+          supabase.from("subscriptions").select("org_id, status, price_id, current_period_end, stripe_customer_id")
+        ),
+        settle<{ stripe_invoice_id: string | null; status: string; amount_paid: number; amount_due: number; currency: string; created_at: string; org_id: string }[]>(
+          "recent invoices",
+          supabase.from("invoices").select("stripe_invoice_id, status, amount_paid, amount_due, currency, created_at, org_id")
+            .order("created_at", { ascending: false }).limit(15)
+        ),
+        settle<number>("affiliate codes", supabase.from("affiliate_codes").select("id", { count: "exact", head: true })),
+        settle<number>("affiliate attributions", supabase.from("affiliate_attributions").select("id", { count: "exact", head: true })),
       ]);
 
-    const warnings = [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, allUsers]
+    const warnings = [roleRows, orgs, subs, profileCount, todayCheckins, managedCheckins, recentCheckins, allUsers, orgSubsDetailed, recentInvoices, affiliateCodes, attributions]
       .filter((r): r is { ok: false; warning: string } => !r.ok)
       .map((r) => r.warning);
 
@@ -154,6 +165,28 @@ Deno.serve(async (req: Request) => {
       ? subs.value.filter((s) => s.status === "active" || s.status === "trialing").length
       : null;
 
+    // Billing & referrals detail (Phase 4): per-org subscription rows and
+    // recent invoices with org names merged in; referral counts stay null
+    // until the promotekit-webhook writes attributions (Pro upgrade).
+    const orgNameById = new Map<string, string>();
+    if (orgs.ok) {
+      for (const org of orgs.value) orgNameById.set(org.id, org.name);
+    }
+    const orgNameFor = (orgId: string) => orgNameById.get(orgId) || `${orgId.slice(0, 8)}…`;
+    const orgSubscriptions = orgSubsDetailed.ok
+      ? orgSubsDetailed.value.map((s) => ({
+          org_id: s.org_id,
+          org_name: orgNameFor(s.org_id),
+          status: s.status,
+          price_id: s.price_id,
+          current_period_end: s.current_period_end,
+          has_customer: !!s.stripe_customer_id,
+        }))
+      : [];
+    const recentInvoicesList = recentInvoices.ok
+      ? recentInvoices.value.map((inv) => ({ ...inv, org_name: orgNameFor(inv.org_id) }))
+      : [];
+
     // NOTE: MRR is intentionally not computed here — no price amounts are
     // stored in the DB. Stripe's dashboard is the MRR source of truth.
     return Response.json(
@@ -168,6 +201,12 @@ Deno.serve(async (req: Request) => {
           managedCheckins: managedCheckins.ok ? managedCheckins.count : null,
         },
         orgs: orgs.ok ? orgs.value : [],
+        orgSubscriptions,
+        recentInvoices: recentInvoicesList,
+        referralStats: {
+          codes: affiliateCodes.ok ? affiliateCodes.count : null,
+          attributions: attributions.ok ? attributions.count : null,
+        },
         users,
         recentCheckins: recentCheckins.ok ? recentCheckins.value : [],
         warnings,

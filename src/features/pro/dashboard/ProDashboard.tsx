@@ -21,6 +21,7 @@ import { buildResidentLeaderboard } from "@/features/pro/checkin/residentLeaderb
 import { ProxyCheckIn } from "@/features/pro/checkin/ProxyCheckIn";
 import { OrgMembers } from "@/features/pro/org/OrgMembers";
 import { ResidentSharingToggle } from "@/features/pro/org/ResidentSharingToggle";
+import { SubscribeSection } from "@/features/pro/stripe/SubscribeSection";
 
 /**
  * Staggered spring entrance for dashboard sections (plan 2.6 Motion).
@@ -161,6 +162,11 @@ export function ProDashboard() {
       {/* Director-only public/private sharing switch (5.4) — null otherwise. */}
       <motion.div {...sectionEnter(8)}>
         <ResidentSharingToggle />
+      </motion.div>
+
+      {/* Billing (Phase 4) — flag-gated + director-only; null otherwise. */}
+      <motion.div {...sectionEnter(9)}>
+        <SubscribeSection />
       </motion.div>
     </div>
   );

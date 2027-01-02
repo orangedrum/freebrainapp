@@ -245,6 +245,16 @@ checkin-nudge proven earlier the same way.
   toggles, timezone from notification_prefs;` — a FreeBrainer's row should keep
   `channels.push: true` after the BrainLover views their profile.
 
+## Billing / referral pre-prod checklist (Phase 4–5, added 2027-01-01)
+Everything here is intentionally deferred until the full flows exist — wiring first, validation in one pass before production. Do not ship live billing until every box is checked:
+
+- [ ] **Referral eligibility pre-check (server-side):** claim-page email that already belongs to an org member must be rejected server-side (today: signed-in check only; signed-out path trusts the client).
+- [ ] **Attribution sanity at conversion:** referral code exists + is active, referrer org ≠ subscribing org, no self-referral (director referring own second org), duplicate conversions credit once (`credits_ledger` unique `reference_id`).
+- [ ] **Full-flow test pass:** claim → magic link → org setup → subscribe (test card) → portal manage → cancel; webhook replay idempotency (same event twice = one row); free-tier network tab shows ZERO `stripe.com` requests; two-org RLS isolation.
+- [ ] **Flag verification per environment:** `VITE_PRO_STRIPE_ENABLED` = true on Preview/Development only, false (or absent) on Production until go-live; redeploy after any change (build-time bake).
+- [ ] **Go-live swaps:** live-mode price IDs in `src/features/pro/stripe/prices.ts` + Edge allowlist; live secret keys + webhook endpoint created in the live FreeBrain account; rehearsal connections removed (PromoteKit↔ProductShift test link, UX Dome sandbox endpoint deleted); entity activation details completed on the FreeBrain account.
+- [ ] **PromoteKit Pro decision:** free plan = tracking script only (no API/webhooks). Upgrade the FreeBrain org before building `promotekit-webhook` credits automation (4.4); until then attributions are portal-side only.
+
 ## Test-data hygiene (dev only)
 
 - Deleting `auth.users` orphans `public.*` rows (profiles, roles, links,

@@ -1648,7 +1648,17 @@
     "usersTitle": "Benutzer",
     "searchUsers": "Nach E-Mail suchen…",
     "noSearchResults": "Keine Benutzer entsprechen Ihrer Suche.",
-    "colActions": "Aktionen"
+    "colActions": "Aktionen",
+    "billingTitle": "Abrechnung & Empfehlungen",
+    "billingSubsTitle": "Organisationen-Abonnements",
+    "billingInvoicesTitle": "Aktuelle Rechnungen",
+    "billingReferralsTitle": "Empfehlungen",
+    "colPeriodEnd": "verlängert am",
+    "codesCount": "Affiliate-Codes",
+    "attributionsCount": "Zuordnungen",
+    "noSubscriptions": "Noch keine Abonnements.",
+    "noInvoices": "Noch keine Rechnungen.",
+    "referralsNote": "Das Tracking-Skript erfasst Empfehlungen bei der Registrierung; die automatische Gutschrift folgt mit dem PromoteKit-Pro-Webhook."
   },
   "brainAvatar": {
     "awake": "Waches Gehirn-Avatar",
@@ -1867,5 +1877,35 @@
     "inviteSent": "Eine Anmelde-E-Mail wurde an die neue Adresse gesendet.",
     "inviteFailed": "Gespeichert, aber die Anmelde-E-Mail konnte nicht gesendet werden.",
     "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
+  },
+  "referralClaim": {
+    "title": "Du wurdest zu FreeBrain Pro eingeladen",
+    "intro": "Gib deine Arbeits-E-Mail ein, um dein Einrichtungskonto einzurichten. Deine Empfehlung wird automatisch angerechnet.",
+    "emailLabel": "Arbeits-E-Mail",
+    "cta": "Magic Link senden",
+    "sentTitle": "Prüfe dein Postfach",
+    "sentDesc": "Wir haben dir einen Magic Link geschickt, um deine Einrichtung fertig einzurichten.",
+    "alreadyMember": "Du bist bereits Teil einer FreeBrain Pro-Organisation, daher kann diese Empfehlung nicht angerechnet werden."
+  },
+  "billing": {
+    "title": "FreeBrain Pro-Abonnement",
+    "subtitle": "Preise pro Platz für Ihre Einrichtung. Größere Pakete sind pro Platz günstiger.",
+    "starterName": "Starter",
+    "starterDesc": "Für kleinere Einrichtungen zum Einstieg.",
+    "growthName": "Growth",
+    "growthDesc": "Unser bestes Angebot für wachsende Pflegeteams.",
+    "scaleName": "Scale",
+    "scaleDesc": "Für große Wohnorganisationen.",
+    "perMonth": "/Monat",
+    "seatsIncluded": "{{count}} Plätze inklusive",
+    "packsLabel": "Platzpakete",
+    "totalSeats": "{{count}} Plätze gesamt",
+    "subscribeCta": "Abonnieren",
+    "manageCta": "Abrechnung verwalten",
+    "activeDesc": "Ihr Abonnement ist aktiv. Verwalten Sie Plan, Zahlungsmethode und Rechnungen in Stripe.",
+    "successNotice": "Willkommen an Bord — Ihr Abonnement wird aktiviert.",
+    "errorTitle": "Checkout konnte nicht gestartet werden",
+    "errorGeneric": "Bitte versuchen Sie es gleich noch einmal.",
+    "loading": "Ihr Abonnement wird geprüft…"
   }
 }

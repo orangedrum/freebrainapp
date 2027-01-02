@@ -1648,7 +1648,17 @@
     "usersTitle": "Utilisateurs",
     "searchUsers": "Rechercher par e-mail…",
     "noSearchResults": "Aucun utilisateur ne correspond à votre recherche.",
-    "colActions": "Actions"
+    "colActions": "Actions",
+    "billingTitle": "Facturation et parrainages",
+    "billingSubsTitle": "Abonnements des organisations",
+    "billingInvoicesTitle": "Factures récentes",
+    "billingReferralsTitle": "Parrainages",
+    "colPeriodEnd": "renouvellement le",
+    "codesCount": "Codes affiliés",
+    "attributionsCount": "Attributions",
+    "noSubscriptions": "Aucun abonnement pour le moment.",
+    "noInvoices": "Aucune facture pour le moment.",
+    "referralsNote": "Le script de suivi capture les parrainages à l'inscription ; l'attribution automatique des crédits arrivera avec le webhook PromoteKit Pro."
   },
   "brainAvatar": {
     "awake": "Avatar de cerveau éveillé",
@@ -1867,5 +1877,35 @@
     "inviteSent": "Un e-mail de connexion a été envoyé à la nouvelle adresse.",
     "inviteFailed": "Enregistré, mais l'e-mail de connexion n'a pas pu être envoyé.",
     "invalidEmail": "Saisissez une adresse e-mail valide."
+  },
+  "referralClaim": {
+    "title": "Vous avez été recommandé à FreeBrain Pro",
+    "intro": "Saisissez votre e-mail professionnel pour configurer le compte de votre établissement. Votre parrainage sera appliqué automatiquement.",
+    "emailLabel": "E-mail professionnel",
+    "cta": "Envoyer le lien magique",
+    "sentTitle": "Vérifiez votre boîte mail",
+    "sentDesc": "Nous vous avons envoyé un lien magique pour terminer la configuration de votre établissement.",
+    "alreadyMember": "Vous faites déjà partie d'une organisation FreeBrain Pro, ce parrainage ne peut donc pas être appliqué."
+  },
+  "billing": {
+    "title": "Abonnement FreeBrain Pro",
+    "subtitle": "Tarification par personne pour votre établissement. Les packs plus grands coûtent moins cher par personne.",
+    "starterName": "Starter",
+    "starterDesc": "Pour les petits établissements qui démarrent.",
+    "growthName": "Growth",
+    "growthDesc": "Notre meilleure offre pour les équipes de soins en croissance.",
+    "scaleName": "Scale",
+    "scaleDesc": "Pour les grandes organisations résidentielles.",
+    "perMonth": "/mois",
+    "seatsIncluded": "{{count}} personnes incluses",
+    "packsLabel": "Packs de personnes",
+    "totalSeats": "{{count}} personnes au total",
+    "subscribeCta": "S'abonner",
+    "manageCta": "Gérer la facturation",
+    "activeDesc": "Votre abonnement est actif. Gérez votre plan, votre moyen de paiement et vos factures dans Stripe.",
+    "successNotice": "Bienvenue à bord — votre abonnement est en cours d'activation.",
+    "errorTitle": "Impossible de lancer le paiement",
+    "errorGeneric": "Veuillez réessayer dans un instant.",
+    "loading": "Vérification de votre abonnement…"
   }
 }

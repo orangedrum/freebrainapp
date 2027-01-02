@@ -13,6 +13,27 @@ export interface AdminStats {
     managedCheckins: number | null;
   };
   orgs: { id: string; name: string; subscription_status: string; created_at: string }[];
+  /** Billing detail (Phase 4) — optional so the UI stays intact until the
+   *  extended admin-stats function is redeployed. */
+  orgSubscriptions?: {
+    org_id: string;
+    org_name: string;
+    status: string;
+    price_id: string | null;
+    current_period_end: string | null;
+    has_customer: boolean;
+  }[];
+  recentInvoices?: {
+    stripe_invoice_id: string | null;
+    status: string;
+    amount_paid: number;
+    amount_due: number;
+    currency: string;
+    created_at: string;
+    org_id: string;
+    org_name: string;
+  }[];
+  referralStats?: { codes: number | null; attributions: number | null };
   users: { id: string; email: string; roles: string[]; created_at: string }[];
   recentCheckins: { user_id: string; checkin_date: string; created_at: string }[];
   warnings: string[];

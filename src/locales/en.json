@@ -1648,7 +1648,17 @@
     "usersTitle": "Users",
     "searchUsers": "Search by email…",
     "noSearchResults": "No users match your search.",
-    "colActions": "Actions"
+    "colActions": "Actions",
+    "billingTitle": "Billing & referrals",
+    "billingSubsTitle": "Organization subscriptions",
+    "billingInvoicesTitle": "Recent invoices",
+    "billingReferralsTitle": "Referrals",
+    "colPeriodEnd": "renews",
+    "codesCount": "Affiliate codes",
+    "attributionsCount": "Attributions",
+    "noSubscriptions": "No subscriptions yet.",
+    "noInvoices": "No invoices yet.",
+    "referralsNote": "Tracking script captures referrals at signup; automatic credit attribution arrives with the PromoteKit Pro webhook."
   },
   "brainAvatar": {
     "awake": "Awake brain avatar",
@@ -1867,5 +1877,35 @@
     "inviteSent": "A sign-in email was sent to the new address.",
     "inviteFailed": "Saved, but the sign-in email could not be sent.",
     "invalidEmail": "Enter a valid email address."
+  },
+  "referralClaim": {
+    "title": "You've been referred to FreeBrain Pro",
+    "intro": "Enter your work email to set up your facility account. Your referral will be applied automatically.",
+    "emailLabel": "Work email",
+    "cta": "Send magic link",
+    "sentTitle": "Check your email",
+    "sentDesc": "We sent you a magic link to finish setting up your facility.",
+    "alreadyMember": "You're already part of a FreeBrain Pro organization, so this referral can't be applied."
+  },
+  "billing": {
+    "title": "FreeBrain Pro subscription",
+    "subtitle": "Per-seat pricing for your facility. Larger packs cost less per seat.",
+    "starterName": "Starter",
+    "starterDesc": "For smaller facilities getting started.",
+    "growthName": "Growth",
+    "growthDesc": "Our best value for growing care teams.",
+    "scaleName": "Scale",
+    "scaleDesc": "For large residential organizations.",
+    "perMonth": "/mo",
+    "seatsIncluded": "{{count}} seats included",
+    "packsLabel": "Seat packs",
+    "totalSeats": "{{count}} seats total",
+    "subscribeCta": "Subscribe",
+    "manageCta": "Manage billing",
+    "activeDesc": "Your subscription is active. Manage your plan, payment method, and invoices in Stripe.",
+    "successNotice": "Welcome aboard — your subscription is being activated.",
+    "errorTitle": "Couldn't start checkout",
+    "errorGeneric": "Please try again in a moment.",
+    "loading": "Checking your subscription…"
   }
 }

@@ -1648,7 +1648,17 @@
     "usersTitle": "Usuarios",
     "searchUsers": "Buscar por correo…",
     "noSearchResults": "Ningún usuario coincide con tu búsqueda.",
-    "colActions": "Acciones"
+    "colActions": "Acciones",
+    "billingTitle": "Facturación y referencias",
+    "billingSubsTitle": "Suscripciones de organizaciones",
+    "billingInvoicesTitle": "Facturas recientes",
+    "billingReferralsTitle": "Referencias",
+    "colPeriodEnd": "se renueva el",
+    "codesCount": "Códigos de afiliado",
+    "attributionsCount": "Atribuciones",
+    "noSubscriptions": "Aún no hay suscripciones.",
+    "noInvoices": "Aún no hay facturas.",
+    "referralsNote": "El script de seguimiento captura referencias en el registro; la atribución automática de créditos llega con el webhook de PromoteKit Pro."
   },
   "brainAvatar": {
     "awake": "Avatar de cerebro despierto",
@@ -1867,5 +1877,35 @@
     "inviteSent": "Se envió un correo de acceso a la nueva dirección.",
     "inviteFailed": "Guardado, pero no se pudo enviar el correo de acceso.",
     "invalidEmail": "Introduce un correo electrónico válido."
+  },
+  "referralClaim": {
+    "title": "Te han referido a FreeBrain Pro",
+    "intro": "Ingresa tu correo laboral para configurar la cuenta de tu centro. Tu referencia se aplicará automáticamente.",
+    "emailLabel": "Correo laboral",
+    "cta": "Enviar enlace mágico",
+    "sentTitle": "Revisa tu correo",
+    "sentDesc": "Te enviamos un enlace mágico para terminar de configurar tu centro.",
+    "alreadyMember": "Ya formas parte de una organización de FreeBrain Pro, por lo que esta referencia no puede aplicarse."
+  },
+  "billing": {
+    "title": "Suscripción a FreeBrain Pro",
+    "subtitle": "Precios por persona para tu centro. Los paquetes grandes cuestan menos por persona.",
+    "starterName": "Starter",
+    "starterDesc": "Para centros pequeños que empiezan.",
+    "growthName": "Growth",
+    "growthDesc": "Nuestra mejor oferta para equipos de cuidado en crecimiento.",
+    "scaleName": "Scale",
+    "scaleDesc": "Para grandes organizaciones residenciales.",
+    "perMonth": "/mes",
+    "seatsIncluded": "{{count}} personas incluidas",
+    "packsLabel": "Paquetes de personas",
+    "totalSeats": "{{count}} personas en total",
+    "subscribeCta": "Suscribirse",
+    "manageCta": "Gestionar facturación",
+    "activeDesc": "Tu suscripción está activa. Gestiona tu plan, método de pago y facturas en Stripe.",
+    "successNotice": "Bienvenido a bordo: tu suscripción se está activando.",
+    "errorTitle": "No se pudo iniciar el pago",
+    "errorGeneric": "Inténtalo de nuevo en un momento.",
+    "loading": "Comprobando tu suscripción…"
   }
 }
